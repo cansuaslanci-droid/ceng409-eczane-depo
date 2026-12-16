@@ -21,7 +21,7 @@ export default function LoginPage() {
       setError("Giris basarisiz: e-posta veya parola hatali.");
       return;
     }
-    router.push("/panel");
+    router.push("/stok");
   }
 
   return (
@@ -59,3 +59,4 @@ export default function LoginPage() {
     </main>
   );
 }
+
