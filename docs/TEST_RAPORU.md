@@ -1,0 +1,104 @@
+# Test Raporu
+
+**Proje:** Eczane Deposu Stok Takip (CENG 409, Pamukkale Üniversitesi)
+**Kapsam:** Veritabanı iş kuralları, yetkilendirme, tutarlılık ve eşzamanlılık
+
+## 1. Yöntem
+
+- Testler `sql/004_test_senaryolari.sql` dosyasıyla yerel bir PostgreSQL veritabanında çalıştırıldı. Çıktılar `sql/004_test_sonuclari.txt` dosyasında tutuluyor.
+- Kullanıcı kimliği her testte oturum ayarıyla (`set_config`) taklit edildi: operasyon, mesul müdür, admin, pasif kullanıcı ve profili olmayan kullanıcı.
+- Her senaryo `submit_movement` ya da `decide_movement` fonksiyonlarını çağırdı. Çıktıdaki yanıt, beklenen sonuçla karşılaştırıldı.
+- Test verisi canlı Supabase projesinde çalıştırılmadı. Canlı uygulamada ayrıca elle arayüz testleri yapıldı (bölüm 5).
+
+## 2. Özet
+
+| Ölçüt | Sonuç |
+|---|---|
+| Toplam senaryo adımı | 41 |
+| Hazırlık adımı (T20) | 1 |
+| Doğrulanan test | 40 |
+| Beklenen sonuçla uyuşan | 40 |
+| Uyuşmayan | 0 |
+| Stok tutarlılık denetimi | Başarılı (168 = 168) |
+| Eşzamanlılık testi | Başarılı (yalnızca bir onay uygulandı) |
+
+## 3. Senaryo sonuçları
+
+| No | Senaryo | Beklenen | Gerçekleşen | Sonuç |
+|---|---|---|---|---|
+| T1 | Operasyon mal kabul (URN-001, L-100, 100 adet) | Beklemede, bakiye değişmez | `beklemede` | Geçti |
+| T2 | Mesul müdür mal kabul (L-100, 50 adet) | Onaylandı, bakiye 50 | `onaylandi` | Geçti |
+| T3 | Aynı lot numarası, farklı SKT | Reddedilir | "Bu lot numarası farklı bir SKT ile zaten kayıtlı" | Geçti |
+| T4 | Admin stok girişi dener | Yetkisiz | "Bu işlem türü için yetkiniz yok" | Geçti |
+| T5 | Operasyon kontrollü ürün girişi | Reddedilir | "Kontrollü ürün yalnızca mesul müdür tarafından işlenebilir" | Geçti |
+| T6 | Soğuk ürünü oda sıcaklığı rafına koyma | Reddedilir | "Ürünün saklama koşulu hedef konumla uyuşmuyor" | Geçti |
+| T7 | Operasyon sevkiyatı (30 adet çıkış) | Beklemede, bakiye 50 kalır | `beklemede` | Geçti |
+| T8 | İkinci operasyon sevkiyatı (30 adet) | Beklemede (stok 50 olduğu için kabul) | `beklemede` | Geçti |
+| T9 | Operasyon transfer dener | Yetkisiz | "Bu işlem türü için yetkiniz yok" | Geçti |
+| T10 | Operasyon sayım düzeltmesi dener | Yetkisiz | "Bu işlem türü için yetkiniz yok" | Geçti |
+| T11 | Admin bildirim kararı verir | Yalnızca mesul müdür | "Bildirim kararı yalnızca mesul müdür tarafından verilebilir" | Geçti |
+| T12 | Mesul onay: T7 sevkiyatı | Onaylandı, bakiye 20 | `onaylandi` | Geçti |
+| T13 | Mesul onay: T8 sevkiyatı, stok artık yetersiz | Reddedildi, bakiye 20 | "Kaynak konumda yeterli stok yok" | Geçti |
+| T14 | Mesul onay: T1 mal kabul | Onaylandı, bakiye 120 | `onaylandi` | Geçti |
+| T15 | Aynı bildirim tekrar onaylanır | Zaten sonuçlanmış | "Bu bildirim zaten sonuçlanmış" | Geçti |
+| T16 | Operasyon mal kabul (L-200, 40 adet) | Beklemede | `beklemede` | Geçti |
+| T17 | Mesul red, gerekçesiz | Gerekçe zorunlu | "Red için gerekçe zorunlu" | Geçti |
+| T18 | Mesul red, gerekçeli | Reddedildi, L-200 bakiyesi yok | `reddedildi` | Geçti |
+| T19 | Mesul, SKT kısa lot girişi (L-EXP, 10 adet) | Onaylandı | `onaylandi` | Geçti |
+| T20 | Hazırlık: L-EXP lotunun SKT'si geçmişe alınır (süre geçti simülasyonu) | Test değil, kurulum adımı | Uygulandı | Hazırlık |
+| T21 | Operasyon, SKT geçmiş ürünü sevk etmek ister | Reddedilir | "SKT geçmiş ürün sevk veya transfer edilemez" | Geçti |
+| T22 | Mesul imha, açıklamasız | Açıklama zorunlu | "Bu işlem türü için açıklama zorunlu" | Geçti |
+| T23 | Mesul imha, açıklamalı | Onaylandı, L-EXP bakiyesi 0 | `onaylandi` | Geçti |
+| T24 | Mesul soğuk zincir mal kabul (SOG-01, 50 adet) | Onaylandı | `onaylandi` | Geçti |
+| T25 | Soğuk ürünü SOG-01'den A-01'e transfer | Saklama uyuşmuyor | "Ürünün saklama koşulu hedef konumla uyuşmuyor" | Geçti |
+| T26 | Mesul transfer: L-100, A-01 -> A-02, 20 adet | Onaylandı (A-01=100, A-02=20) | `onaylandi` | Geçti |
+| T27 | Aynı konuma transfer | Aynı olamaz | "Kaynak ve hedef konum aynı olamaz" | Geçti |
+| T28 | Mesul sayım eksiği (A-02, -5, açıklamalı) | Onaylandı (A-02=15) | `onaylandi` | Geçti |
+| T29 | Mesul sayım fazlası (A-02, +3, açıklamalı) | Onaylandı (A-02=18) | `onaylandi` | Geçti |
+| T30 | Admin, operasyon kullanıcısını pasifleştirir | 1 satır | 1 satır (Operasyon 2) | Geçti |
+| T31 | Pasif kullanıcı mal kabul dener | Aktif değil | "Kullanıcı aktif değil veya profili yok" | Geçti |
+| T32 | Profili olmayan kullanıcı sevkiyat dener | Aktif değil veya profili yok, kaydedilir | "Kullanıcı aktif değil veya profili yok" | Geçti |
+| T33 | Aynı talep (aynı `request_id`) tekrar gönderilir | `duplicate: true` | `{"ok": true, "duplicate": true}` | Geçti |
+| T34 | Operasyon tabloya doğrudan yazmaya çalışır | Permission denied | `stock_movements` ve `stock_balances` için "permission denied" | Geçti |
+| T35 | Operasyon denetim kayıtlarını görebilir mi | 0 | 0 | Geçti |
+| T36 | Mesul müdür denetim kayıtlarını görebilir mi | 0'dan büyük | 17 | Geçti |
+| T37 | Mesul müdür ürün kartı günceller | 0 satır (yalnızca admin) | 0 satır | Geçti |
+| T38 | Admin ürün kartı günceller | 1 satır | 1 satır (URN-001) | Geçti |
+| T39 | Mesul müdür başkasının rolünü değiştirmeye çalışır | 0 satır | 0 satır | Geçti |
+| T40 | Operasyon yalnızca kendi profilini görür | 1 satır | 1 satır (Operasyon 1) | Geçti |
+| T41 | Kritik stok görünümü | URN-001 (toplam 118, min 150) listede | URN-002 ve URN-001 listelendi | Geçti |
+
+## 4. Denetim ve eşzamanlılık
+
+**Durum dağılımı:** 9 onaylanan, 2 reddedilen bildirim.
+
+**Stok tutarlılığı:** Tüm stok bakiyelerinin toplamı (168) ile onaylı hareketlerden hesaplanan toplam (168) eşit çıktı.
+
+**Engellenen işlemler:** 17 deneme `rejected_attempts` tablosuna sebebiyle birlikte kaydedildi. Tablo yalnızca mesul müdür ve admin tarafından görülebilir (T35, T36).
+
+**Eşzamanlılık testi:** İki mesul müdür oturumu aynı bildirimi aynı anda onaylamaya çalıştı.
+
+| Oturum | Sonuç |
+|---|---|
+| Oturum A | `{"ok": true, "status": "onaylandi"}` |
+| Oturum B | `{"ok": false, "reason": "Bu bildirim zaten sonuçlanmış"}` |
+
+Yalnızca bir onay uygulandı. L-300 bakiyesi 10 oldu ve tutarlılık denetimi 178 = 178 çıktı. Bu davranış, `decide_movement` fonksiyonunda bildirim satırının `for update` ile kilitlenmesi sayesinde sağlanıyor.
+
+## 5. Arayüz testleri (canlı uygulama, elle)
+
+| Test | Sonuç |
+|---|---|
+| Operasyon hesabıyla giriş, ürün ve profil bilgisi okunur | Geçti |
+| Stok listesi: ürün, lot, SKT, raf ve toplam miktar görünür | Geçti |
+| Kritik stoktaki ürünler kırmızı çerçeve ve uyarıyla işaretlenir | Geçti |
+| Operasyon hesabıyla çıkış talebi gönderilir | Geçti (`beklemede`) |
+| Mesul müdür hesabıyla bekleyen talep onaylanır | Geçti (stok düştü) |
+| Hareket geçmişinde talep eden, karar veren, tarih ve not görünür | Geçti |
+| Reddedilen işlemler sayfasını mesul müdür görür, operasyon görmez | Geçti |
+| Menü role göre değişir (Onay ve Reddedilen yalnızca müdürde) | Geçti |
+| Uygulama Vercel üzerinde canlı çalışır, telefon tarayıcısından açılır | Geçti |
+
+## 6. Test hesapları
+
+Test hesapları ve şifreleri bu depoda tutulmuyor, ayrıca teslim edilecek rapor ekinde verilecek. Roller: `operasyon`, `mesul_mudur`, `admin`.
