@@ -179,3 +179,17 @@ Yeni "Rapor" sayfası (`web/app/rapor/page.tsx`) yalnızca admin ve mesul müdü
 | R5 | İşlem türü "cikis" ve durum "reddedildi" süzgeci | Sayılar ve tablo daralır | Başarılı |
 | R6 | Operasyon personeli | Menüde Rapor yok; /rapor adresine gidince /stok'a yönlenir | Başarılı |
 | R7 | Admin | Rapor menüsü görünür ve sayfa açılır | Başarılı |
+
+### 7.9 Örnek ilaç envanteri (sql/011_ornek_ilaclar.sql)
+
+Uygulamanın gerçekçi bir envanterle denenebilmesi için 100 örnek ilaç (ILC-001 ... ILC-100) eklendi. Her ilaç için 1-3 parti, onaylı bir "giris" hareketi ve aynı miktarda stok satırı oluşturulur; böylece stok toplamı ile hareket toplamı tutarlı kalır. Reçete türleri (beyaz, kırmızı, yeşil, mor, turuncu), birimler (adet, kutu, koli, kg, l) ve saklama tipleri (oda sıcaklığı, soğuk zincir) çeşitlidir. SKT'ler `current_date`'e göre hesaplanır: yaklaşık %5 süresi geçmiş, %15 30 gün içinde bitecek, kalanı uzak tarihli. Yeni raflar eklenmiştir (RAF-B01..B04, SOG-02, SOG-03). Veriler ilaç adı dışında tamamen örnektir; gerçek stok veya hasta bilgisi içermez.
+
+| No | Kontrol | Beklenen | Sonuç |
+|----|---------|----------|-------|
+| E1 | Eklenen ürün sayısı | 100 | 100 |
+| E2 | Eklenen parti sayısı | 1-3 parti/ürün | 224 |
+| E3 | Stok toplamı ile "giris" hareket toplamı | Eşit | 38277 = 38277 |
+| E4 | Stok sayfasında arama, SKT etiketleri, soğuk zincir ve reçete rozetleri | Doğru görünür | Başarılı |
+| E5 | Kritik stok bandı | Eşiğin altındaki ilaçlar listelenir | Başarılı |
+| E6 | Rapor sayfasında son 30 gün | Yüzlerce hareket, ürün bazında özet | Başarılı |
+| E7 | Süresi geçmiş partiden çıkış denemesi | "SKT geçmiş ürün sevk veya transfer edilemez" | Başarılı |
