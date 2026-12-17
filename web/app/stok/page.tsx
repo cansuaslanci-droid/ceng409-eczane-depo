@@ -4,11 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
-type Product = { id: string; code: string; name: string; unit: string; min_stock: number; barcode: string | null; storage_requirement: string; is_controlled: boolean };
+type Product = { id: string; code: string; name: string; unit: string; min_stock: number; barcode: string | null; storage_requirement: string; is_controlled: boolean; prescription_type: string };
 type Lot = { id: string; product_id: string; lot_no: string; expiry_date: string };
 type Loc = { id: string; code: string; warehouse_id: string };
 type Warehouse = { id: string; name: string };
 type Balance = { lot_id: string; location_id: string; quantity: number };
+
+const RX: Record<string, string> = { beyaz: "bg-gray-100 text-gray-800", kirmizi: "bg-red-100 text-red-800", yesil: "bg-green-100 text-green-800", mor: "bg-purple-100 text-purple-800", turuncu: "bg-orange-100 text-orange-800" };
 
 export default function StokPage() {
   const router = useRouter();
@@ -30,7 +32,7 @@ export default function StokPage() {
         return;
       }
       const [p, l, lo, w, b, c] = await Promise.all([
-        supabase.from("products").select("id, code, name, unit, min_stock, barcode, storage_requirement, is_controlled").order("name"),
+        supabase.from("products").select("id, code, name, unit, min_stock, barcode, storage_requirement, is_controlled, prescription_type").order("name"),
         supabase.from("lots").select("id, product_id, lot_no, expiry_date"),
         supabase.from("locations").select("id, code, warehouse_id"),
         supabase.from("warehouses").select("id, name"),
@@ -123,7 +125,7 @@ export default function StokPage() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="font-medium">{prod.name}</div>
-                <div className="text-xs text-gray-500">{prod.code}{prod.barcode ? " - " + prod.barcode : ""}</div><div className="mt-1 flex flex-wrap gap-1">{prod.storage_requirement === "soguk_zincir" && <span className="rounded bg-blue-100 px-2 py-0.5 text-xs text-blue-800">Soguk zincir (2-8 C)</span>}{prod.is_controlled && <span className="rounded bg-purple-100 px-2 py-0.5 text-xs text-purple-800">Kontrollu</span>}</div>
+                <div className="text-xs text-gray-500">{prod.code}{prod.barcode ? " - " + prod.barcode : ""}</div><div className="mt-1 flex flex-wrap gap-1">{prod.storage_requirement === "soguk_zincir" && <span className="rounded bg-blue-100 px-2 py-0.5 text-xs text-blue-800">Soguk zincir (2-8 C)</span>}<span className={"rounded px-2 py-0.5 text-xs " + (RX[prod.prescription_type] ?? "bg-gray-100")}>{prod.prescription_type} recete{prod.is_controlled ? " - sadece mudur" : ""}</span></div>
               </div>
               <div className="text-right">
                 <div className={"text-lg font-semibold " + (critical ? "text-red-600" : "")}>
@@ -153,5 +155,6 @@ export default function StokPage() {
     </main>
   );
 }
+
 
 
