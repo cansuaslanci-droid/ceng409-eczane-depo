@@ -2,26 +2,56 @@
 
 Sistem Analizi ve Tasarımı (CENG 409) dönem projesi, Pamukkale Üniversitesi.
 
+**Canlı adres:** https://BURAYA-VERCEL-ADRESI.vercel.app
+
 ## Ekip
-- Cansu Aslancı — cansuaslanci-droid
-- Bekir Öztosun — bekiroztosun0-blip
-- Nisa Başar 
-- Ulaş Çalık 
+- Cansu Aslancı — 24255502 — cansuaslanci-droid
+- Bekir Öztosun — 24255042 — bekiroztosun0-blip
+- Nisa Başar    — 23255058
+- Ulaş Çalık    — 24255024
 
 ## Proje
-Eczane deposunda lot, son kullanma tarihi (SKT), soğuk zincir ve kontrollü ürünlerin takibi. Mobil uyumlu web uygulaması.
+Eczane deposunda lot, son kullanma tarihi (SKT), soğuk zincir ve kontrollü ürünlerin takibi. Mobil uyumlu web uygulaması: telefon tarayıcısından açılır ve ekrana sığacak şekilde tasarlandı.
+
+## Teknolojiler
+- Veritabanı ve kimlik doğrulama: Supabase (PostgreSQL, satır düzeyinde güvenlik)
+- Arayüz: Next.js 16 (App Router), TypeScript, Tailwind CSS
+- Yayın: Vercel
+- Kod: GitHub
+
+## Özellikler
+- Giriş (e-posta ve parola) ve role göre menü
+- Stok listesi: ürün, lot, SKT, raf ve toplam miktar. Kritik stok uyarısı ve SKT geçmiş uyarısı
+- Stok hareketi bildirimi: giriş, çıkış, transfer
+- Mesul müdür onayı: bekleyen bildirimleri onaylama veya gerekçeli reddetme
+- Hareket geçmişi: talep eden, karar veren, tarih ve notlarla
+- Reddedilen işlemler: kurallara aykırı denemeler ve sebepleri (yalnızca mesul müdür ve admin)
+
+## Roller
+| Rol | Yetkiler |
+|---|---|
+| `operasyon` | Stok görüntüleme, giriş ve çıkış bildirimi (onaya düşer) |
+| `mesul_mudur` | Tüm hareket türleri, bildirim onayı ve reddi, reddedilen işlemleri görme |
+| `admin` | Ürün kartı ve kullanıcı yönetimi (veritabanı düzeyinde yetki) |
+
+İş kuralları veritabanında uygulanır. Arayüz dışından yapılan doğrudan yazma denemeleri de engellenir.
 
 ## Klasörler
+- `web/`: Next.js uygulaması
 - `sql/`: veritabanı şeması, iş kuralları, test verisi ve test sonuçları
+- `docs/`: test raporu
 
 ## Veritabanı kurulum sırası
-1. `000_sifirla_YALNIZCA_TEST.sql`: Tabloları sıfırlar. Yalnızca test projesinde, gerekirse çalıştırılır.
-2. `001_schema.sql`
-3. `002_rules.sql`
-4. `002b_izinleri_duzelt.sql`
-5. `003_seed_test_data.sql`
+Supabase projesinde **SQL Editor** üzerinden sırayla çalıştırılır:
 
-`004_test_senaryolari.sql` yalnızca yerel test veritabanında çalıştırılır. Supabase'de çalıştırmayın.
+1. `001_schema.sql`
+2. `002_rules.sql`
+3. `002b_izinleri_duzelt.sql`
+4. `003_seed_test_data.sql`
 
-## Canlı adres ve test hesapları
-Yayın sonrasında eklenecek. Test hesapları rapor ekinde verilecek, şifreler depoda tutulmayacak.
+Ek dosyalar:
+- `000_sifirla_YALNIZCA_TEST.sql`: Tabloları sıfırlar. Yalnızca test projesinde, gerekirse çalıştırılır. Supabase canlı projesinde çalıştırılmaz.
+- `004_test_senaryolari.sql`: Yalnızca yerel test veritabanında çalıştırılır. Supabase'de çalıştırmayın.
+
+## Yerel çalıştırma
+1. Depoyu klonlayın ve `web` klasörüne girin:
