@@ -1,3 +1,4 @@
+import IdleLogout from "@/components/IdleLogout";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -26,8 +27,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <NavBar />
+        <IdleLogout />
         {children}
       </body>
     </html>
   );
 }
+
