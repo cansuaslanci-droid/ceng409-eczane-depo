@@ -49,7 +49,7 @@ export default function NavBar() {
 
   const links = [
     { href: "/stok", label: "Stok" },
-    { href: "/hareket", label: "Hareket" }, { href: "/gecmis", label: "Gecmis" },
+    { href: "/hareket", label: "Hareket" }, { href: "/gecmis", label: "Gecmis" }, ...(role !== "operasyon" ? [{ href: "/reddedilen", label: "Reddedilen" }] : []),
     ...(role === "mesul_mudur" ? [{ href: "/onay", label: "Onay" }] : []),
   ];
 
@@ -82,4 +82,6 @@ export default function NavBar() {
     </nav>
   );
 }
+
+
 
