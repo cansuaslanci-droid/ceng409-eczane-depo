@@ -11,8 +11,18 @@ type Loc = { id: string; code: string; warehouse_id: string };
 type Warehouse = { id: string; name: string };
 type Balance = { lot_id: string; location_id: string; quantity: number };
 
+const TYPE_LABELS: Record<string, string> = {
+  giris: "Giris",
+  cikis: "Cikis",
+  transfer: "Transfer",
+  duzeltme: "Sayim duzeltmesi",
+  imha: "Imha",
+  iade: "Iade",
+};
+
 export default function HareketPage() {
   const router = useRouter();
+  const [role, setRole] = useState<string | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [lots, setLots] = useState<Lot[]>([]);
   const [locs, setLocs] = useState<Loc[]>([]);
@@ -20,11 +30,13 @@ export default function HareketPage() {
   const [balances, setBalances] = useState<Balance[]>([]);
 
   const [type, setType] = useState("giris");
+  const [direction, setDirection] = useState("eksik");
   const [barcode, setBarcode] = useState("");
   const [productId, setProductId] = useState("");
   const [lotNo, setLotNo] = useState("");
   const [expiry, setExpiry] = useState("");
   const [balanceKey, setBalanceKey] = useState("");
+  const [lotId, setLotId] = useState("");
   const [toLocId, setToLocId] = useState("");
   const [qty, setQty] = useState("");
   const [note, setNote] = useState("");
@@ -39,13 +51,15 @@ export default function HareketPage() {
         router.replace("/login");
         return;
       }
-      const [p, l, lo, w, b] = await Promise.all([
+      const [pr, p, l, lo, w, b] = await Promise.all([
+        supabase.from("profiles").select("role").eq("id", user.id).single(),
         supabase.from("products").select("id, code, name, unit, barcode").order("name"),
         supabase.from("lots").select("id, product_id, lot_no"),
         supabase.from("locations").select("id, code, warehouse_id"),
         supabase.from("warehouses").select("id, name"),
         supabase.from("stock_balances").select("lot_id, location_id, quantity"),
       ]);
+      setRole(pr.data?.role ?? null);
       setProducts((p.data ?? []) as Product[]);
       setLots((l.data ?? []) as Lot[]);
       setLocs((lo.data ?? []) as Loc[]);
@@ -54,6 +68,11 @@ export default function HareketPage() {
     }
     load();
   }, [router]);
+
+  const allowedTypes =
+    role === "operasyon"
+      ? ["giris", "cikis", "transfer", "duzeltme"]
+      : ["giris", "cikis", "transfer", "duzeltme", "imha", "iade"];
 
   const locLabel = useMemo(() => {
     const wh = new Map(warehouses.map((x) => [x.id, x.name]));
@@ -80,9 +99,26 @@ export default function HareketPage() {
       });
   }, [balances, lots, products, locs, locLabel]);
 
+  const lotOptions = useMemo(() => {
+    const prodMap = new Map(products.map((x) => [x.id, x]));
+    return lots.map((l) => ({
+      id: l.id,
+      productId: l.product_id,
+      label: (prodMap.get(l.product_id)?.name ?? "?") + " | Lot " + l.lot_no,
+    }));
+  }, [lots, products]);
+
   const code = barcode.trim();
   const matched = code ? products.find((p) => p.barcode === code) : undefined;
   const visibleOptions = matched ? stockOptions.filter((o) => o.productId === matched.id) : stockOptions;
+  const visibleLots = matched ? lotOptions.filter((o) => o.productId === matched.id) : lotOptions;
+
+  const needsStockItem =
+    type === "cikis" || type === "imha" || type === "iade" || type === "transfer" ||
+    (type === "duzeltme" && direction === "eksik");
+  const needsToLoc = type === "giris" || type === "transfer" || (type === "duzeltme" && direction === "fazla");
+  const needsLotPick = type === "duzeltme" && direction === "fazla";
+  const noteRequired = type === "duzeltme" || type === "imha" || type === "iade";
 
   function handleBarcode(value: string) {
     setBarcode(value);
@@ -91,6 +127,8 @@ export default function HareketPage() {
       setProductId(found.id);
       const opts = stockOptions.filter((o) => o.productId === found.id);
       setBalanceKey(opts.length === 1 ? opts[0].key : "");
+      const lo = lotOptions.filter((o) => o.productId === found.id);
+      setLotId(lo.length === 1 ? lo[0].id : "");
     }
   }
 
@@ -110,9 +148,12 @@ export default function HareketPage() {
       args.p_lot_no = lotNo;
       args.p_expiry_date = expiry;
       args.p_to_location_id = toLocId;
-    } else {
-      const [lotId, fromLocId] = balanceKey.split("|");
+    } else if (needsLotPick) {
       args.p_lot_id = lotId;
+      args.p_to_location_id = toLocId;
+    } else {
+      const [lId, fromLocId] = balanceKey.split("|");
+      args.p_lot_id = lId;
       args.p_from_location_id = fromLocId;
       if (type === "transfer") args.p_to_location_id = toLocId;
     }
@@ -121,6 +162,8 @@ export default function HareketPage() {
     setBusy(false);
     if (error) {
       setMessage({ ok: false, text: error.message });
+    } else if (data && data.ok === false) {
+      setMessage({ ok: false, text: "Reddedildi: " + String(data.reason) });
     } else {
       setMessage({ ok: true, text: "Talep gonderildi. Sonuc: " + JSON.stringify(data) });
       setQty("");
@@ -164,13 +207,28 @@ export default function HareketPage() {
         <label className="block text-sm">
           Hareket turu
           <select value={type} onChange={(e) => setType(e.target.value)} className={inputCls}>
-            <option value="giris">Giris</option>
-            <option value="cikis">Cikis</option>
-            <option value="transfer">Transfer</option>
+            {allowedTypes.map((t) => (
+              <option key={t} value={t}>
+                {TYPE_LABELS[t]}
+              </option>
+            ))}
           </select>
         </label>
 
-        {type === "giris" ? (
+        {type === "duzeltme" && (
+          <label className="block text-sm">
+            Sayim sonucu
+            <select value={direction} onChange={(e) => setDirection(e.target.value)} className={inputCls}>
+              <option value="eksik">Eksik (sistem stoku azaltilir)</option>
+              <option value="fazla">Fazla (sistem stoku artirilir)</option>
+            </select>
+          </label>
+        )}
+        {type === "iade" && (
+          <p className="text-xs text-gray-600">Iade, secilen stok kaleminden dusulur.</p>
+        )}
+
+        {type === "giris" && (
           <>
             <label className="block text-sm">
               Urun
@@ -192,7 +250,9 @@ export default function HareketPage() {
               <input required type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} className={inputCls} />
             </label>
           </>
-        ) : (
+        )}
+
+        {needsStockItem && (
           <label className="block text-sm">
             Stok kalemi (lot ve raf)
             <select required value={balanceKey} onChange={(e) => setBalanceKey(e.target.value)} className={inputCls}>
@@ -209,9 +269,23 @@ export default function HareketPage() {
           </label>
         )}
 
-        {(type === "giris" || type === "transfer") && (
+        {needsLotPick && (
           <label className="block text-sm">
-            Hedef raf
+            Lot
+            <select required value={lotId} onChange={(e) => setLotId(e.target.value)} className={inputCls}>
+              <option value="">Seciniz</option>
+              {visibleLots.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        {needsToLoc && (
+          <label className="block text-sm">
+            {type === "duzeltme" ? "Raf" : "Hedef raf"}
             <select required value={toLocId} onChange={(e) => setToLocId(e.target.value)} className={inputCls}>
               <option value="">Seciniz</option>
               {locs.map((l) => (
@@ -228,8 +302,8 @@ export default function HareketPage() {
           <input required type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} className={inputCls} />
         </label>
         <label className="block text-sm">
-          Not (istege bagli)
-          <input value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} />
+          {noteRequired ? "Aciklama (zorunlu)" : "Not (istege bagli)"}
+          <input required={noteRequired} value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} />
         </label>
 
         <button type="submit" disabled={busy} className="w-full rounded bg-green-700 p-2 text-white disabled:opacity-50">
@@ -243,3 +317,4 @@ export default function HareketPage() {
     </main>
   );
 }
+
