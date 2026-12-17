@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
-type Product = { id: string; code: string; name: string; unit: string };
+type Product = { id: string; code: string; name: string; unit: string; barcode: string | null };
 type Lot = { id: string; product_id: string; lot_no: string };
 type Loc = { id: string; code: string; warehouse_id: string };
 type Warehouse = { id: string; name: string };
@@ -20,6 +20,7 @@ export default function HareketPage() {
   const [balances, setBalances] = useState<Balance[]>([]);
 
   const [type, setType] = useState("giris");
+  const [barcode, setBarcode] = useState("");
   const [productId, setProductId] = useState("");
   const [lotNo, setLotNo] = useState("");
   const [expiry, setExpiry] = useState("");
@@ -39,7 +40,7 @@ export default function HareketPage() {
         return;
       }
       const [p, l, lo, w, b] = await Promise.all([
-        supabase.from("products").select("id, code, name, unit").order("name"),
+        supabase.from("products").select("id, code, name, unit, barcode").order("name"),
         supabase.from("lots").select("id, product_id, lot_no"),
         supabase.from("locations").select("id, code, warehouse_id"),
         supabase.from("warehouses").select("id, name"),
@@ -71,12 +72,27 @@ export default function HareketPage() {
         const loc = locMap.get(b.location_id);
         return {
           key: b.lot_id + "|" + b.location_id,
+          productId: lot?.product_id ?? "",
           label:
             (prod?.name ?? "?") + " | Lot " + (lot?.lot_no ?? "?") + " | " +
             (loc ? locLabel(loc) : "?") + " | Mevcut: " + Number(b.quantity),
         };
       });
   }, [balances, lots, products, locs, locLabel]);
+
+  const code = barcode.trim();
+  const matched = code ? products.find((p) => p.barcode === code) : undefined;
+  const visibleOptions = matched ? stockOptions.filter((o) => o.productId === matched.id) : stockOptions;
+
+  function handleBarcode(value: string) {
+    setBarcode(value);
+    const found = value.trim() ? products.find((p) => p.barcode === value.trim()) : undefined;
+    if (found) {
+      setProductId(found.id);
+      const opts = stockOptions.filter((o) => o.productId === found.id);
+      setBalanceKey(opts.length === 1 ? opts[0].key : "");
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -125,6 +141,27 @@ export default function HareketPage() {
 
       <form onSubmit={handleSubmit} className="space-y-3 rounded-lg bg-white p-4 text-gray-900 shadow">
         <label className="block text-sm">
+          Barkod (okutun veya yazin)
+          <input
+            value={barcode}
+            onChange={(e) => handleBarcode(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.preventDefault();
+            }}
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="Ornek: 8690000000011"
+            className={inputCls}
+          />
+        </label>
+        {code !== "" &&
+          (matched ? (
+            <p className="text-sm text-green-700">Urun: {matched.name}</p>
+          ) : (
+            <p className="text-sm text-red-600">Urun bulunamadi: bu barkoda kayitli urun yok.</p>
+          ))}
+
+        <label className="block text-sm">
           Hareket turu
           <select value={type} onChange={(e) => setType(e.target.value)} className={inputCls}>
             <option value="giris">Giris</option>
@@ -160,12 +197,15 @@ export default function HareketPage() {
             Stok kalemi (lot ve raf)
             <select required value={balanceKey} onChange={(e) => setBalanceKey(e.target.value)} className={inputCls}>
               <option value="">Seciniz</option>
-              {stockOptions.map((o) => (
+              {visibleOptions.map((o) => (
                 <option key={o.key} value={o.key}>
                   {o.label}
                 </option>
               ))}
             </select>
+            {matched && visibleOptions.length === 0 && (
+              <span className="mt-1 block text-xs text-red-600">Bu urunun stokta kalemi yok.</span>
+            )}
           </label>
         )}
 
