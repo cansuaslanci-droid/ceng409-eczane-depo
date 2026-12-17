@@ -23,6 +23,9 @@ Eczane deposunda lot, son kullanma tarihi (SKT), soğuk zincir ve kontrollü ür
 - Giriş (e-posta ve parola) ve role göre menü
 - Stok listesi: ürün, lot, SKT, raf ve toplam miktar. Kritik stok uyarısı ve SKT geçmiş uyarısı
 - Stok hareketi bildirimi: giriş, çıkış, transfer, sayım düzeltmesi, imha ve iade. Ürün, barkod yazılarak veya barkod okuyucuyla okutularak seçilebilir
+- Ürün yönetimi (yalnızca admin): yeni ilaç ekleme; reçete türü (beyaz, kırmızı, yeşil, mor, turuncu), saklama koşulu, birim ve minimum stok tanımlama; stok kaydı olmayan ürünü silme. Barkod boş bırakılırsa otomatik verilir
+- Kırmızı ve yeşil reçeteli ilaçların giriş ve çıkışı yalnızca mesul müdür tarafından yapılır; beyaz, mor ve turuncu reçeteli ilaçları operasyon da işleyebilir
+- Stok listesinde reçete türü ve soğuk zincir etiketleri, kritik stok, SKT geçmiş ve SKT yaklaşıyor (30 gün) uyarıları
 - Mesul müdür onayı: bekleyen bildirimleri onaylama veya gerekçeli reddetme
 - Hareket geçmişi: talep eden, karar veren, tarih ve notlarla
 - Reddedilen işlemler: kurallara aykırı denemeler ve sebepleri (yalnızca mesul müdür ve admin)
@@ -32,7 +35,7 @@ Eczane deposunda lot, son kullanma tarihi (SKT), soğuk zincir ve kontrollü ür
 |---|---|
 | `operasyon` | Stok görüntüleme; giriş, çıkış, transfer ve sayım düzeltmesi bildirimi (müdür onayına düşer) |
 | `mesul_mudur` | Tüm hareket türleri (imha ve iade yalnızca müdürde), bildirim onayı ve reddi, reddedilen işlemleri görme |
-| `admin` | Ürün kartı ve kullanıcı yönetimi (veritabanı düzeyinde yetki) |
+| `admin` | Ürün yönetimi (ekleme, güncelleme, stok kaydı olmayanı silme) ve kullanıcı yönetimi (veritabanı düzeyinde). Stok hareketi başlatamaz |
 
 İş kuralları veritabanında uygulanır. Arayüz dışından yapılan doğrudan yazma denemeleri de engellenir.
 
@@ -50,6 +53,8 @@ Supabase projesinde **SQL Editor** üzerinden sırayla çalıştırılır:
 4. `003_seed_test_data.sql`
 5. `005_barkod.sql`
 6. `006_personel_yetkileri.sql`
+7. `007_recete_turu.sql`
+8. `008_otomatik_barkod.sql`
 
 Ek dosyalar:
 - `000_sifirla_YALNIZCA_TEST.sql`: Tabloları sıfırlar. Yalnızca test projesinde, gerekirse çalıştırılır. Supabase canlı projesinde çalıştırılmaz.

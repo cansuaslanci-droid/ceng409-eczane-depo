@@ -107,6 +107,15 @@ Yalnızca bir onay uygulandı. L-300 bakiyesi 10 oldu ve tutarlılık denetimi 1
 | Açıklamasız sayım düzeltmesi gönderilir | Geçti (form uyarı verir, talep gitmez) |
 | Operasyon, transfer talebi gönderir; mesul müdür onaylar | Geçti (beklemede, sonra onaylandı; A-01 -1, A-02 +1, ürün toplamı aynı) |
 | Operasyon hareket formunda giriş, çıkış, transfer ve sayım düzeltmesi görür; müdür altı türü görür | Geçti |
+| Admin yeni ilaç ekler (kırmızı reçeteli, barkodsuz) | Geçti |
+| Aynı ürün kodu tekrar eklenir | Geçti ("Bu urun kodu zaten kullaniliyor.") |
+| Admin, stok kaydı olan ürünü silmeye çalışır | Geçti (engellendi, ürün korundu) |
+| Admin, stok kaydı olmayan ürünü siler | Geçti |
+| Barkod boş bırakılınca otomatik barkod verilir; elle yazılan barkod aynen korunur | Geçti |
+| Operasyon, kırmızı reçeteli ürün girişi dener | Geçti (reddedildi: "Kontrollü ürün yalnızca mesul müdür tarafından işlenebilir") |
+| Operasyon, beyaz reçeteli ürün girişi yapar; mesul müdür onaylar | Geçti |
+| Stok listesinde reçete türü, soğuk zincir etiketleri ve SKT yaklaşıyor uyarısı görünür | Geçti |
+| Mesul müdür, kırmızı reçeteli ürün girişi yapar | Geçti (onaylandi) |
 
 ## 6. Test hesapları
 
@@ -117,3 +126,5 @@ Test hesapları ve şifreleri bu depoda tutulmuyor, ayrıca teslim edilecek rapo
 - `sql/005_barkod.sql`: ürünlere barkod alanı eklendi. Barkod girişi, okuyucu veya elle yazımla desteklenir. Karekod kapsam dışıdır.
 - `sql/006_personel_yetkileri.sql`: operasyon rolüne transfer ve sayım düzeltmesi yetkisi verildi. Bu türlerde operasyon talebi `beklemede` kalır ve mesul müdür onayı gerekir. İmha ve iade yalnızca mesul müdürde kaldı. Kontrollü ürünler yalnızca mesul müdür tarafından işlenebilir (T5 geçerliliğini korur).
 - T9 ve T10, 006 öncesindeki kuralı sınamıştır. 006 sonrasında operasyon bu iki türde `beklemede` sonucu alır. `sql/004_test_senaryolari.sql` ve `sql/004_test_sonuclari.txt` dosyaları 006 sonrası için yeniden çalıştırılmamıştır.
+- `sql/007_recete_turu.sql`: ürünlere reçete türü (beyaz, kırmızı, yeşil, mor, turuncu) eklendi. Kırmızı ve yeşil reçeteli ürünler otomatik kontrollü olur ve yalnızca mesul müdür tarafından işlenir. Admin, stok kaydı olmayan ürünleri silebilir.
+- `sql/008_otomatik_barkod.sql`: barkod boş bırakılırsa mevcut barkod düzeninde (869000000 ile başlayan, sıradaki numara) otomatik barkod verilir.
