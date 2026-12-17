@@ -2,7 +2,7 @@
 
 Sistem Analizi ve Tasarımı (CENG 409) dönem projesi, Pamukkale Üniversitesi.
 
-**Canlı adres:** https://BURAYA-VERCEL-ADRESI.vercel.app
+**Canlı adres:** https://ceng409-eczane-depo.vercel.app
 
 ## Ekip
 - Cansu Aslancı — 24255502 — cansuaslanci-droid
