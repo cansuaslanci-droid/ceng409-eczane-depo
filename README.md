@@ -32,6 +32,7 @@ Eczane deposunda lot, son kullanma tarihi (SKT), soğuk zincir ve kontrollü ür
 - Raf yönetimi ve kapasite: admin yeni raf ekler ve her rafa toplam kapasite (adet/koli toplamı) tanımlar. Kapasite boşsa raf sınırsızdır. Kapasiteyi aşan giriş, transfer ve düzeltme hem istek anında hem onay anında "Raf kapasitesi aşılıyor" sebebiyle reddedilir.
 - Oturum güvenliği: 30 dakika hareketsiz kalan kullanıcı otomatik çıkış yapılıp giriş sayfasına yönlendirilir. Son 2 dakikada ekranda uyarı çıkar; fare, klavye veya dokunma hareketi sayacı sıfırlar. Tarayıcı kapatılıp süre dolduktan sonra açılırsa oturum kapalı sayılır.
 - FEFO (ilk biten ilk çıkar): çıkış yapılırken seçilen partiden daha yakın SKT'li, süresi geçmemiş ve stoğu olan başka bir parti varsa işlem reddedilir ve hangi partinin önce kullanılması gerektiği (lot, SKT, raf) gösterilir. Reddedilen istek "Reddedilen" sayfasına da kaydedilir.
+- Hareket raporu: admin ve mesul müdür, tarih aralığına (isteğe bağlı işlem türü ve duruma) göre hareketleri raporlar. Rapor; durum ve tür sayılarını, ürün bazında onaylanan miktarları ve hareketlerin ayrıntılı tablosunu gösterir. Operasyon personeli bu sayfayı göremez.
 
 ## Roller
 | Rol | Yetkiler |

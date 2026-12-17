@@ -165,3 +165,17 @@ Not: Canlı sitede süre 30 dakikadır. Bu süre uygulamada 30 dakika beklenerek
 |----|---------|----------|-------|
 | F1 | Daha uzak SKT'li partiden çıkış istenir, daha yakın SKT'li parti (Lot 9, SKT 30.12.2026, raf SOG-01) stokta | "FEFO kuralı: daha yakın SKT'li parti var (Lot 9, SKT 30.12.2026, raf SOG-01)..." ile reddedilir | Başarılı |
 | F2 | En yakın SKT'li partiden (Lot 9) çıkış istenir | FEFO hatası yok, müdür için hemen onaylanır | Başarılı |
+
+### 7.8 Hareket raporu (tarih aralığına göre)
+
+Yeni "Rapor" sayfası (`web/app/rapor/page.tsx`) yalnızca admin ve mesul müdür tarafından kullanılabilir. Tarih aralığı, işlem türü ve duruma göre süzer; özet (durum ve tür sayıları, ürün bazında onaylanan miktarlar) ile ayrıntılı hareket tablosu gösterir. Veritabanı değişikliği gerekmemiştir, mevcut RLS kuralları geçerlidir. Farklı birimlerin (adet, kutu, koli) birbirine toplanmaması için miktar özeti ürün bazında verilir.
+
+| No | Senaryo | Beklenen | Sonuç |
+|----|---------|----------|-------|
+| R1 | Müdür Rapor sayfasını açar | Son 30 gün otomatik getirilir; özet ve tablo görünür | Başarılı |
+| R2 | "Bugün" düğmesi | Yalnızca bugünkü hareketler | Başarılı |
+| R3 | Kayıt olmayan tarih aralığı | "Bu tarih araliginda kayit yok." | Başarılı |
+| R4 | Başlangıç tarihi bitişten sonra | Hata mesajı, sorgu yapılmaz | Başarılı |
+| R5 | İşlem türü "cikis" ve durum "reddedildi" süzgeci | Sayılar ve tablo daralır | Başarılı |
+| R6 | Operasyon personeli | Menüde Rapor yok; /rapor adresine gidince /stok'a yönlenir | Başarılı |
+| R7 | Admin | Rapor menüsü görünür ve sayfa açılır | Başarılı |
