@@ -29,13 +29,14 @@ Eczane deposunda lot, son kullanma tarihi (SKT), soğuk zincir ve kontrollü ür
 - Mesul müdür onayı: bekleyen bildirimleri onaylama veya gerekçeli reddetme
 - Hareket geçmişi: talep eden, karar veren, tarih ve notlarla
 - Reddedilen işlemler: kurallara aykırı denemeler ve sebepleri (yalnızca mesul müdür ve admin)
+- Raf yönetimi ve kapasite: admin yeni raf ekler ve her rafa toplam kapasite (adet/koli toplamı) tanımlar. Kapasite boşsa raf sınırsızdır. Kapasiteyi aşan giriş, transfer ve düzeltme hem istek anında hem onay anında "Raf kapasitesi aşılıyor" sebebiyle reddedilir.
 
 ## Roller
 | Rol | Yetkiler |
 |---|---|
 | `operasyon` | Stok görüntüleme; giriş, çıkış, transfer ve sayım düzeltmesi bildirimi (müdür onayına düşer) |
 | `mesul_mudur` | Tüm hareket türleri (imha ve iade yalnızca müdürde), bildirim onayı ve reddi, reddedilen işlemleri görme |
-| `admin` | Ürün yönetimi (ekleme, güncelleme, stok kaydı olmayanı silme) ve kullanıcı yönetimi (veritabanı düzeyinde). Stok hareketi başlatamaz |
+| `admin` | Ürün yönetimi (ekleme, güncelleme, stok kaydı olmayanı silme) ve kullanıcı yönetimi (veritabanı düzeyinde). Raf ekleme ve kapasite belirleme . Stok hareketi başlatamaz |
 
 İş kuralları veritabanında uygulanır. Arayüz dışından yapılan doğrudan yazma denemeleri de engellenir.
 
@@ -55,6 +56,7 @@ Supabase projesinde **SQL Editor** üzerinden sırayla çalıştırılır:
 6. `006_personel_yetkileri.sql`
 7. `007_recete_turu.sql`
 8. `008_otomatik_barkod.sql`
+9. '009_raf_kapasitesi.sql'
 
 Ek dosyalar:
 - `000_sifirla_YALNIZCA_TEST.sql`: Tabloları sıfırlar. Yalnızca test projesinde, gerekirse çalıştırılır. Supabase canlı projesinde çalıştırılmaz.

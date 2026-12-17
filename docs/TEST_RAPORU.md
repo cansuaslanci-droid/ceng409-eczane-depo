@@ -128,3 +128,19 @@ Test hesapları ve şifreleri bu depoda tutulmuyor, ayrıca teslim edilecek rapo
 - T9 ve T10, 006 öncesindeki kuralı sınamıştır. 006 sonrasında operasyon bu iki türde `beklemede` sonucu alır. `sql/004_test_senaryolari.sql` ve `sql/004_test_sonuclari.txt` dosyaları 006 sonrası için yeniden çalıştırılmamıştır.
 - `sql/007_recete_turu.sql`: ürünlere reçete türü (beyaz, kırmızı, yeşil, mor, turuncu) eklendi. Kırmızı ve yeşil reçeteli ürünler otomatik kontrollü olur ve yalnızca mesul müdür tarafından işlenir. Admin, stok kaydı olmayan ürünleri silebilir.
 - `sql/008_otomatik_barkod.sql`: barkod boş bırakılırsa mevcut barkod düzeninde (869000000 ile başlayan, sıradaki numara) otomatik barkod verilir.
+
+## 7.5 Raf yönetimi ve kapasite (sql/009_raf_kapasitesi.sql)
+
+`locations` tablosuna `capacity` sütunu eklendi (boş = sınırsız). Kontrol iki yerde yapılır: `submit_movement` (istek anında hızlı geri bildirim) ve `apply_movement` (onay anında tekrar kontrol; hedef raf satırı `for update` ile kilitlenir). Admin, Raflar sayfasından raf ekler ve kapasiteyi günceller.
+
+| No | Senaryo | Beklenen | Sonuç |
+|----|---------|----------|-------|
+| K1 | Admin yeni raf ekler (A-03, kapasite 1000) | Raf listede görünür | Başarılı |
+| K2 | Mevcut doluluktan (91) küçük kapasite verme (A-01 için 50) | "Yeni kapasite mevcut doluluktan (91) küçük olamaz" | Başarılı |
+| K3 | A-02 kapasitesi 20 yapılır (doluluk 9) | Kaydedilir, 9 / 20 görünür | Başarılı |
+| K4 | Personel A-02'ye 15 adet giriş ister (9+15 > 20) | "Reddedildi: Raf kapasitesi aşılıyor" | Başarılı |
+| K5 | Personel A-02'ye 10 adet giriş ister, müdür onaylar (9+10 = 19) | Beklemede, onay sonrası 19 / 20 | Başarılı |
+| K6 | Personel 1'er adetlik iki giriş ister (ikisi de istek anında sığar), müdür sırayla onaylar | Birincisi onaylanır (20 / 20), ikincisi onay anında "Raf kapasitesi aşılıyor" ile reddedilir ve Reddedilen sayfasına düşer | Başarılı |
+| K7 | Canlı sitede (Vercel) admin Raflar menüsünü görür, personel görmez | Menü role göre değişir | Başarılı |
+
+Not: K6, iki isteğin sırayla onaylanmasıyla denendi. Aynı anda iki müdürün onay vermesi durumu için hedef raf satırı kilitleme (`for update`) kodda mevcuttur, ancak bu özel durum için ayrı bir eş zamanlılık testi yapılmadı.
