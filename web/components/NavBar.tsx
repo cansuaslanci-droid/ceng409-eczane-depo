@@ -49,7 +49,7 @@ export default function NavBar() {
 
   const links = [
     { href: "/stok", label: "Stok" },
-    { href: "/hareket", label: "Hareket" },
+    { href: "/hareket", label: "Hareket" }, { href: "/gecmis", label: "Gecmis" },
     ...(role === "mesul_mudur" ? [{ href: "/onay", label: "Onay" }] : []),
   ];
 
@@ -82,3 +82,4 @@ export default function NavBar() {
     </nav>
   );
 }
+
