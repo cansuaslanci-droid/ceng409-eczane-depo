@@ -30,6 +30,7 @@ Eczane deposunda lot, son kullanma tarihi (SKT), soğuk zincir ve kontrollü ür
 - Hareket geçmişi: talep eden, karar veren, tarih ve notlarla
 - Reddedilen işlemler: kurallara aykırı denemeler ve sebepleri (yalnızca mesul müdür ve admin)
 - Raf yönetimi ve kapasite: admin yeni raf ekler ve her rafa toplam kapasite (adet/koli toplamı) tanımlar. Kapasite boşsa raf sınırsızdır. Kapasiteyi aşan giriş, transfer ve düzeltme hem istek anında hem onay anında "Raf kapasitesi aşılıyor" sebebiyle reddedilir.
+- Oturum güvenliği: 30 dakika hareketsiz kalan kullanıcı otomatik çıkış yapılıp giriş sayfasına yönlendirilir. Son 2 dakikada ekranda uyarı çıkar; fare, klavye veya dokunma hareketi sayacı sıfırlar. Tarayıcı kapatılıp süre dolduktan sonra açılırsa oturum kapalı sayılır.
 
 ## Roller
 | Rol | Yetkiler |

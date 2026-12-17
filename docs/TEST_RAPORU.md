@@ -129,7 +129,7 @@ Test hesapları ve şifreleri bu depoda tutulmuyor, ayrıca teslim edilecek rapo
 - `sql/007_recete_turu.sql`: ürünlere reçete türü (beyaz, kırmızı, yeşil, mor, turuncu) eklendi. Kırmızı ve yeşil reçeteli ürünler otomatik kontrollü olur ve yalnızca mesul müdür tarafından işlenir. Admin, stok kaydı olmayan ürünleri silebilir.
 - `sql/008_otomatik_barkod.sql`: barkod boş bırakılırsa mevcut barkod düzeninde (869000000 ile başlayan, sıradaki numara) otomatik barkod verilir.
 
-## 7.5 Raf yönetimi ve kapasite (sql/009_raf_kapasitesi.sql)
+### 7.5 Raf yönetimi ve kapasite (sql/009_raf_kapasitesi.sql)
 
 `locations` tablosuna `capacity` sütunu eklendi (boş = sınırsız). Kontrol iki yerde yapılır: `submit_movement` (istek anında hızlı geri bildirim) ve `apply_movement` (onay anında tekrar kontrol; hedef raf satırı `for update` ile kilitlenir). Admin, Raflar sayfasından raf ekler ve kapasiteyi günceller.
 
@@ -144,3 +144,15 @@ Test hesapları ve şifreleri bu depoda tutulmuyor, ayrıca teslim edilecek rapo
 | K7 | Canlı sitede (Vercel) admin Raflar menüsünü görür, personel görmez | Menü role göre değişir | Başarılı |
 
 Not: K6, iki isteğin sırayla onaylanmasıyla denendi. Aynı anda iki müdürün onay vermesi durumu için hedef raf satırı kilitleme (`for update`) kodda mevcuttur, ancak bu özel durum için ayrı bir eş zamanlılık testi yapılmadı.
+
+### 7.6 Oturum süresi (hareketsizlikte otomatik çıkış)
+
+Supabase oturumu varsayılan olarak otomatik yenilendiği için kullanıcı kendiliğinden çıkmıyordu. Bu nedenle uygulamaya 30 dakikalık hareketsizlik sınırı eklendi (`web/components/IdleLogout.tsx`, `layout.tsx` içinde). Son aktivite zamanı tarayıcıda saklanır; birden fazla sekme aynı sayacı kullanır. Test için süre geçici olarak 1 dakikaya (uyarı 30 saniyeye) düşürülüp denendi, sonra 30 dakikaya geri alındı.
+
+| No | Senaryo | Beklenen | Sonuç |
+|----|---------|----------|-------|
+| O1 | Giriş yapıp hiçbir şeye dokunmama (test süresi 1 dk) | Süre dolmadan önce uyarı, sonra otomatik çıkış ve giriş sayfası | Başarılı |
+| O2 | Uyarı çıktığında fareyi oynatma | Uyarı kaybolur, sayaç sıfırlanır | Başarılı |
+| O3 | Çıkıştan sonra korumalı sayfaya doğrudan gitme | Giriş sayfasına yönlendirme | Başarılı |
+
+Not: Canlı sitede süre 30 dakikadır. Bu süre uygulamada 30 dakika beklenerek ayrıca denenmedi.
