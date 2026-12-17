@@ -31,6 +31,7 @@ Eczane deposunda lot, son kullanma tarihi (SKT), soğuk zincir ve kontrollü ür
 - Reddedilen işlemler: kurallara aykırı denemeler ve sebepleri (yalnızca mesul müdür ve admin)
 - Raf yönetimi ve kapasite: admin yeni raf ekler ve her rafa toplam kapasite (adet/koli toplamı) tanımlar. Kapasite boşsa raf sınırsızdır. Kapasiteyi aşan giriş, transfer ve düzeltme hem istek anında hem onay anında "Raf kapasitesi aşılıyor" sebebiyle reddedilir.
 - Oturum güvenliği: 30 dakika hareketsiz kalan kullanıcı otomatik çıkış yapılıp giriş sayfasına yönlendirilir. Son 2 dakikada ekranda uyarı çıkar; fare, klavye veya dokunma hareketi sayacı sıfırlar. Tarayıcı kapatılıp süre dolduktan sonra açılırsa oturum kapalı sayılır.
+- FEFO (ilk biten ilk çıkar): çıkış yapılırken seçilen partiden daha yakın SKT'li, süresi geçmemiş ve stoğu olan başka bir parti varsa işlem reddedilir ve hangi partinin önce kullanılması gerektiği (lot, SKT, raf) gösterilir. Reddedilen istek "Reddedilen" sayfasına da kaydedilir.
 
 ## Roller
 | Rol | Yetkiler |
@@ -58,6 +59,7 @@ Supabase projesinde **SQL Editor** üzerinden sırayla çalıştırılır:
 7. `007_recete_turu.sql`
 8. `008_otomatik_barkod.sql`
 9. '009_raf_kapasitesi.sql'
+10. '010_fefo.sql'
 
 Ek dosyalar:
 - `000_sifirla_YALNIZCA_TEST.sql`: Tabloları sıfırlar. Yalnızca test projesinde, gerekirse çalıştırılır. Supabase canlı projesinde çalıştırılmaz.

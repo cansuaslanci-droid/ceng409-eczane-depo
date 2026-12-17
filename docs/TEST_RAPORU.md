@@ -156,3 +156,12 @@ Supabase oturumu varsayılan olarak otomatik yenilendiği için kullanıcı kend
 | O3 | Çıkıştan sonra korumalı sayfaya doğrudan gitme | Giriş sayfasına yönlendirme | Başarılı |
 
 Not: Canlı sitede süre 30 dakikadır. Bu süre uygulamada 30 dakika beklenerek ayrıca denenmedi.
+
+### 7.7 FEFO kuralı (sql/010_fefo.sql)
+
+Çıkış işleminde, seçilen partiden daha yakın SKT'li (süresi geçmemiş, stoğu olan) aynı ürün partisi varsa `submit_movement` işlemi reddeder ve sebebi `rejected_attempts` tablosuna yazar. Kural yalnızca çıkış için geçerlidir. Karşılaştırma tüm raflardaki stokları kapsar. Kontrol istek anında yapılır, onay anında tekrarlanmaz.
+
+| No | Senaryo | Beklenen | Sonuç |
+|----|---------|----------|-------|
+| F1 | Daha uzak SKT'li partiden çıkış istenir, daha yakın SKT'li parti (Lot 9, SKT 30.12.2026, raf SOG-01) stokta | "FEFO kuralı: daha yakın SKT'li parti var (Lot 9, SKT 30.12.2026, raf SOG-01)..." ile reddedilir | Başarılı |
+| F2 | En yakın SKT'li partiden (Lot 9) çıkış istenir | FEFO hatası yok, müdür için hemen onaylanır | Başarılı |
