@@ -34,8 +34,8 @@
 | T6 | Soğuk ürünü oda sıcaklığı rafına koyma | Reddedilir | "Ürünün saklama koşulu hedef konumla uyuşmuyor" | Geçti |
 | T7 | Operasyon sevkiyatı (30 adet çıkış) | Beklemede, bakiye 50 kalır | `beklemede` | Geçti |
 | T8 | İkinci operasyon sevkiyatı (30 adet) | Beklemede (stok 50 olduğu için kabul) | `beklemede` | Geçti |
-| T9 | Operasyon transfer dener | Yetkisiz | "Bu işlem türü için yetkiniz yok" | Geçti |
-| T10 | Operasyon sayım düzeltmesi dener | Yetkisiz | "Bu işlem türü için yetkiniz yok" | Geçti |
+| T9 | Operasyon transfer dener (006 öncesi kural) | Yetkisiz | "Bu işlem türü için yetkiniz yok" | Geçti (kural sonradan değişti, bkz. bölüm 7)|
+| T10 | Operasyon sayım düzeltmesi dener (006 öncesi kural) | Yetkisiz | "Bu işlem türü için yetkiniz yok" | Geçti (kural sonradan değişti, bkz. bölüm 7)|
 | T11 | Admin bildirim kararı verir | Yalnızca mesul müdür | "Bildirim kararı yalnızca mesul müdür tarafından verilebilir" | Geçti |
 | T12 | Mesul onay: T7 sevkiyatı | Onaylandı, bakiye 20 | `onaylandi` | Geçti |
 | T13 | Mesul onay: T8 sevkiyatı, stok artık yetersiz | Reddedildi, bakiye 20 | "Kaynak konumda yeterli stok yok" | Geçti |
@@ -98,7 +98,22 @@ Yalnızca bir onay uygulandı. L-300 bakiyesi 10 oldu ve tutarlılık denetimi 1
 | Reddedilen işlemler sayfasını mesul müdür görür, operasyon görmez | Geçti |
 | Menü role göre değişir (Onay ve Reddedilen yalnızca müdürde) | Geçti |
 | Uygulama Vercel üzerinde canlı çalışır, telefon tarayıcısından açılır | Geçti |
+| Sıfır miktarlı çıkış gönderilir | Geçti ("Miktar sıfırdan büyük olmalı"; deneme Reddedilen İşlemler sayfasına kaydedildi) |
+| Barkod yazılınca ürün otomatik seçilir, stok listesinde barkodla arama yapılır | Geçti |
+| Sistemde kayıtlı olmayan barkod girilir | Geçti ("Urun bulunamadi" uyarısı) |
+| Barkod alanında Enter formu göndermez (barkod okuyucu davranışı) | Geçti |
+| Sayım düzeltmesi, fazla (mesul müdür) | Geçti (stok 1 arttı) |
+| Sayım düzeltmesi, eksik (mesul müdür) | Geçti (stok 1 azaldı) |
+| Açıklamasız sayım düzeltmesi gönderilir | Geçti (form uyarı verir, talep gitmez) |
+| Operasyon, transfer talebi gönderir; mesul müdür onaylar | Geçti (beklemede, sonra onaylandı; A-01 -1, A-02 +1, ürün toplamı aynı) |
+| Operasyon hareket formunda giriş, çıkış, transfer ve sayım düzeltmesi görür; müdür altı türü görür | Geçti |
 
 ## 6. Test hesapları
 
 Test hesapları ve şifreleri bu depoda tutulmuyor, ayrıca teslim edilecek rapor ekinde verilecek. Roller: `operasyon`, `mesul_mudur`, `admin`.
+
+## 7. Sonradan yapılan değişiklikler
+
+- `sql/005_barkod.sql`: ürünlere barkod alanı eklendi. Barkod girişi, okuyucu veya elle yazımla desteklenir. Karekod kapsam dışıdır.
+- `sql/006_personel_yetkileri.sql`: operasyon rolüne transfer ve sayım düzeltmesi yetkisi verildi. Bu türlerde operasyon talebi `beklemede` kalır ve mesul müdür onayı gerekir. İmha ve iade yalnızca mesul müdürde kaldı. Kontrollü ürünler yalnızca mesul müdür tarafından işlenebilir (T5 geçerliliğini korur).
+- T9 ve T10, 006 öncesindeki kuralı sınamıştır. 006 sonrasında operasyon bu iki türde `beklemede` sonucu alır. `sql/004_test_senaryolari.sql` ve `sql/004_test_sonuclari.txt` dosyaları 006 sonrası için yeniden çalıştırılmamıştır.
