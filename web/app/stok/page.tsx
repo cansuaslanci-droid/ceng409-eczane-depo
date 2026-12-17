@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
-type Product = { id: string; code: string; name: string; unit: string; min_stock: number; barcode: string | null };
+type Product = { id: string; code: string; name: string; unit: string; min_stock: number; barcode: string | null; storage_requirement: string; is_controlled: boolean };
 type Lot = { id: string; product_id: string; lot_no: string; expiry_date: string };
 type Loc = { id: string; code: string; warehouse_id: string };
 type Warehouse = { id: string; name: string };
@@ -30,7 +30,7 @@ export default function StokPage() {
         return;
       }
       const [p, l, lo, w, b, c] = await Promise.all([
-        supabase.from("products").select("id, code, name, unit, min_stock, barcode").order("name"),
+        supabase.from("products").select("id, code, name, unit, min_stock, barcode, storage_requirement, is_controlled").order("name"),
         supabase.from("lots").select("id, product_id, lot_no, expiry_date"),
         supabase.from("locations").select("id, code, warehouse_id"),
         supabase.from("warehouses").select("id, name"),
@@ -82,6 +82,7 @@ export default function StokPage() {
   );
   const criticalCount = items.filter((it) => it.critical).length;
   const today = new Date().toISOString().slice(0, 10);
+  const soon = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -122,7 +123,7 @@ export default function StokPage() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="font-medium">{prod.name}</div>
-                <div className="text-xs text-gray-500">{prod.code}{prod.barcode ? " - " + prod.barcode : ""}</div>
+                <div className="text-xs text-gray-500">{prod.code}{prod.barcode ? " - " + prod.barcode : ""}</div><div className="mt-1 flex flex-wrap gap-1">{prod.storage_requirement === "soguk_zincir" && <span className="rounded bg-blue-100 px-2 py-0.5 text-xs text-blue-800">Soguk zincir (2-8 C)</span>}{prod.is_controlled && <span className="rounded bg-purple-100 px-2 py-0.5 text-xs text-purple-800">Kontrollu</span>}</div>
               </div>
               <div className="text-right">
                 <div className={"text-lg font-semibold " + (critical ? "text-red-600" : "")}>
@@ -138,7 +139,7 @@ export default function StokPage() {
                 <li key={r.key} className="flex flex-wrap justify-between gap-x-3">
                   <span>
                     Lot {r.lotNo} - SKT {r.expiry}
-                    {r.expiry < today && <b className="ml-1 text-red-600">(SKT gecmis)</b>}
+                    {r.expiry < today && <b className="ml-1 text-red-600">(SKT gecmis)</b>}{r.expiry >= today && r.expiry <= soon && <b className="ml-1 text-orange-600">(SKT yaklasiyor)</b>}
                   </span>
                   <span className="text-gray-600">
                     {r.where}: <b>{r.qty}</b>
@@ -152,4 +153,5 @@ export default function StokPage() {
     </main>
   );
 }
+
 
