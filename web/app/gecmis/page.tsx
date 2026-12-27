@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { TYPE_LABELS, STATUS_LABELS, STATUS_STYLES, STATUS_BORDER, fmtDateTime } from "@/lib/etiketler";
 
 type Movement = {
   id: string;
@@ -26,11 +27,12 @@ type Loc = { id: string; code: string; warehouse_id: string };
 type Warehouse = { id: string; name: string };
 type Profile = { id: string; full_name: string };
 
-const STATUS_STYLES: Record<string, string> = {
-  beklemede: "bg-yellow-100 text-yellow-800",
-  onaylandi: "bg-green-100 text-green-800",
-  reddedildi: "bg-red-100 text-red-800",
-};
+const FILTERS = [
+  { key: "hepsi", label: "Tümü" },
+  { key: "beklemede", label: "Beklemede" },
+  { key: "onaylandi", label: "Onaylandı" },
+  { key: "reddedildi", label: "Reddedildi" },
+];
 
 export default function GecmisPage() {
   const router = useRouter();
@@ -83,66 +85,103 @@ export default function GecmisPage() {
     return (wh?.name ?? "?") + " / " + loc.code;
   }
 
+  function route(m: Movement) {
+    const from = m.from_location_id ? locLabel(m.from_location_id) : null;
+    const to = m.to_location_id ? locLabel(m.to_location_id) : null;
+    if (from && to) return from + " → " + to;
+    if (from) return "Raf: " + from;
+    if (to) return "Raf: " + to;
+    return "";
+  }
+
   function personName(id: string | null) {
     if (!id) return "-";
     return profiles.find((x) => x.id === id)?.full_name ?? id.slice(0, 8);
   }
 
+  function count(key: string) {
+    return key === "hepsi" ? movements.length : movements.filter((m) => m.status === key).length;
+  }
+
   const shown = movements.filter((m) => filter === "hepsi" || m.status === filter);
 
   return (
-    <main className="mx-auto max-w-3xl p-4">
-      <h1 className="mb-3 text-xl font-semibold">Hareket Gecmisi</h1>
+    <main className="mx-auto max-w-4xl p-4 pb-12">
+      <div className="mb-4">
+        <h1 className="text-2xl font-bold text-gray-900">Hareket Geçmişi</h1>
+        <p className="text-base text-gray-600">Yapılan ve bekleyen tüm stok hareketleri, en yeni üstte.</p>
+      </div>
 
-      <select
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-        className="mb-3 w-full rounded border border-gray-300 p-2 text-gray-900"
-      >
-        <option value="hepsi">Tum durumlar</option>
-        <option value="beklemede">Beklemede</option>
-        <option value="onaylandi">Onaylandi</option>
-        <option value="reddedildi">Reddedildi</option>
-      </select>
+      <div className="mb-4 flex flex-wrap gap-2">
+        {FILTERS.map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            aria-pressed={filter === f.key}
+            onClick={() => setFilter(f.key)}
+            className={
+              "rounded-xl border-2 px-4 py-2 text-base font-semibold transition-colors " +
+              (filter === f.key
+                ? "border-green-700 bg-green-700 text-white"
+                : "border-gray-300 bg-white text-gray-800 hover:border-green-500 hover:bg-green-50")
+            }
+          >
+            {f.label} ({count(f.key)})
+          </button>
+        ))}
+      </div>
 
-      {error && <p className="mb-3 text-sm text-red-600">Hata: {error}</p>}
-      {loading && <p>Yukleniyor...</p>}
-      {!loading && shown.length === 0 && <p className="text-gray-600">Kayit yok.</p>}
+      {error && (
+        <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-base text-red-700">
+          Hata: {error}
+        </p>
+      )}
+      {loading && <p className="text-base text-gray-700">Yükleniyor...</p>}
+      {!loading && shown.length === 0 && (
+        <p className="rounded-2xl bg-white p-6 text-center text-base text-gray-600 shadow-sm">Kayıt yok.</p>
+      )}
+      {!loading && movements.length >= 200 && (
+        <p className="mb-3 text-sm text-gray-600">En yeni 200 kayıt gösteriliyor.</p>
+      )}
 
-      <div className="space-y-3">
+      <div className="space-y-4">
         {shown.map((m) => {
           const prod = products.find((x) => x.id === m.product_id);
           const lot = lots.find((x) => x.id === m.lot_id);
+          const rota = route(m);
           return (
-            <div key={m.id} className="rounded-lg border border-gray-200 bg-white p-3 text-gray-900">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="font-medium">{prod?.name ?? "?"}</div>
-                  <div className="text-xs text-gray-500">Lot {lot?.lot_no ?? "-"}</div>
-                </div>
-                <div className="text-right">
-                  <span className={"rounded px-2 py-0.5 text-xs " + (STATUS_STYLES[m.status] ?? "bg-gray-100")}>
-                    {m.status}
-                  </span>
-                  <div className="mt-1 text-lg font-semibold">
-                    {Number(m.quantity)} {prod?.unit}
+            <div
+              key={m.id}
+              className={"rounded-2xl border-2 bg-white p-4 shadow-sm " + (STATUS_BORDER[m.status] ?? "border-gray-200")}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-lg font-semibold text-gray-900">{prod?.name ?? "?"}</div>
+                  <div className="text-sm text-gray-500">Lot {lot?.lot_no ?? "-"}</div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <span className="rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800">
+                      {TYPE_LABELS[m.movement_type] ?? m.movement_type}
+                    </span>
+                    <span className={"rounded-full px-3 py-1 text-sm font-semibold " + (STATUS_STYLES[m.status] ?? "bg-gray-100 text-gray-800")}>
+                      {STATUS_LABELS[m.status] ?? m.status}
+                    </span>
                   </div>
                 </div>
+                <div className="shrink-0 text-right text-2xl font-bold text-gray-900">
+                  {Number(m.quantity)} <span className="text-base font-medium">{prod?.unit}</span>
+                </div>
               </div>
-              <div className="mt-1 text-sm text-gray-700">
-                <span className="mr-2 rounded bg-gray-100 px-2 py-0.5 text-xs uppercase">{m.movement_type}</span>
-                {locLabel(m.from_location_id)} {"->"} {locLabel(m.to_location_id)}
+              {rota && <div className="mt-3 text-base text-gray-700">{rota}</div>}
+              <div className="mt-2 text-sm text-gray-500">
+                Talep: {personName(m.requested_by)} · {fmtDateTime(m.requested_at)}
               </div>
-              <div className="mt-1 text-xs text-gray-500">
-                Talep: {personName(m.requested_by)} - {new Date(m.requested_at).toLocaleString("tr-TR")}
-              </div>
-              {m.note && <div className="mt-1 text-sm">Talep notu: {m.note}</div>}
+              {m.note && <div className="mt-2 text-base text-gray-800">Talep notu: {m.note}</div>}
               {m.decided_at && (
-                <div className="mt-1 text-xs text-gray-500">
-                  Karar: {personName(m.decided_by)} - {new Date(m.decided_at).toLocaleString("tr-TR")}
+                <div className="mt-2 text-sm text-gray-500">
+                  Karar: {personName(m.decided_by)} · {fmtDateTime(m.decided_at)}
                 </div>
               )}
-              {m.decision_note && <div className="mt-1 text-sm">Karar notu: {m.decision_note}</div>}
+              {m.decision_note && <div className="mt-1 text-base text-gray-800">Karar notu: {m.decision_note}</div>}
             </div>
           );
         })}

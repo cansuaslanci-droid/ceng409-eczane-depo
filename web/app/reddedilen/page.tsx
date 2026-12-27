@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { TYPE_LABELS, fmtDateTime } from "@/lib/etiketler";
 
 type Attempt = {
   id: number;
@@ -50,29 +51,43 @@ export default function ReddedilenPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl p-4">
-      <h1 className="mb-1 text-xl font-semibold">Reddedilen Islemler</h1>
-      <p className="mb-3 text-sm text-gray-600">
-        Kurallara aykiri oldugu icin sistem tarafindan reddedilen denemeler.
-      </p>
+    <main className="mx-auto max-w-4xl p-4 pb-12">
+      <div className="mb-4">
+        <h1 className="text-2xl font-bold text-gray-900">Reddedilen İşlemler</h1>
+        <p className="text-base text-gray-600">
+          Kurallara aykırı olduğu için sistem tarafından reddedilen denemeler, en yeni üstte.
+        </p>
+      </div>
 
-      {error && <p className="mb-3 text-sm text-red-600">Hata: {error}</p>}
-      {loading && <p>Yukleniyor...</p>}
+      {error && (
+        <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-base text-red-700">
+          Hata: {error}
+        </p>
+      )}
+      {loading && <p className="text-base text-gray-700">Yükleniyor...</p>}
       {!loading && !error && attempts.length === 0 && (
-        <p className="text-gray-600">Kayit yok (ya da bu kayitlari gorme yetkiniz yok).</p>
+        <p className="rounded-2xl bg-white p-6 text-center text-base text-gray-600 shadow-sm">
+          Kayıt yok (ya da bu kayıtları görme yetkiniz yok).
+        </p>
+      )}
+      {!loading && attempts.length > 0 && (
+        <p className="mb-3 text-sm text-gray-600">{attempts.length} kayıt gösteriliyor</p>
       )}
 
-      <div className="space-y-3">
+      <div className="space-y-4">
         {attempts.map((a) => (
-          <div key={a.id} className="rounded-lg border border-red-200 bg-white p-3 text-gray-900">
-            <div className="flex items-start justify-between gap-2">
-              <div className="font-medium text-red-700">{a.reason}</div>
+          <div key={a.id} className="rounded-2xl border-2 border-red-200 bg-white p-4 shadow-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-red-100 px-3 py-1 text-sm font-semibold text-red-700">Reddedildi</span>
               {a.movement_type && (
-                <span className="rounded bg-gray-100 px-2 py-0.5 text-xs uppercase">{a.movement_type}</span>
+                <span className="rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800">
+                  {TYPE_LABELS[a.movement_type] ?? a.movement_type}
+                </span>
               )}
             </div>
-            <div className="mt-1 text-xs text-gray-500">
-              {personName(a.attempted_by)} - {new Date(a.created_at).toLocaleString("tr-TR")}
+            <div className="mt-2 text-base font-semibold text-red-800">{a.reason}</div>
+            <div className="mt-2 text-sm text-gray-500">
+              {personName(a.attempted_by)} · {fmtDateTime(a.created_at)}
             </div>
           </div>
         ))}

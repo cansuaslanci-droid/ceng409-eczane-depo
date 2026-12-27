@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { TYPE_LABELS, fmtDateTime } from "@/lib/etiketler";
 
 type Movement = {
   id: string;
@@ -66,6 +66,7 @@ export default function OnayPage() {
   }, [router]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
 
@@ -75,6 +76,15 @@ export default function OnayPage() {
     if (!loc) return "?";
     const wh = warehouses.find((x) => x.id === loc.warehouse_id);
     return (wh?.name ?? "?") + " / " + loc.code;
+  }
+
+  function route(m: Movement) {
+    const from = m.from_location_id ? locLabel(m.from_location_id) : null;
+    const to = m.to_location_id ? locLabel(m.to_location_id) : null;
+    if (from && to) return from + " → " + to;
+    if (from) return "Raf: " + from;
+    if (to) return "Raf: " + to;
+    return "";
   }
 
   async function decide(m: Movement, decision: "onay" | "red") {
@@ -100,70 +110,93 @@ export default function OnayPage() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl p-4">
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Bekleyen Talepler</h1>
-        <Link href="/stok" className="text-sm text-green-700 underline">
-          Stok listesi
-        </Link>
+    <main className="mx-auto max-w-4xl p-4 pb-12">
+      <div className="mb-4">
+        <h1 className="text-2xl font-bold text-gray-900">Bekleyen Talepler</h1>
+        <p className="text-base text-gray-600">Operasyon personelinin gönderdiği, onayınızı bekleyen talepler.</p>
       </div>
 
-      {error && <p className="mb-3 text-sm text-red-600">Hata: {error}</p>}
-      {loading && <p>Yukleniyor...</p>}
-      {!loading && movements.length === 0 && <p className="text-gray-600">Bekleyen talep yok.</p>}
+      {error && (
+        <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-base text-red-700">
+          Hata: {error}
+        </p>
+      )}
+      {loading && <p className="text-base text-gray-700">Yükleniyor...</p>}
+      {!loading && movements.length === 0 && (
+        <p className="rounded-2xl bg-white p-6 text-center text-lg text-gray-700 shadow-sm">
+          Bekleyen talep yok. Her şey güncel.
+        </p>
+      )}
+      {!loading && movements.length > 0 && (
+        <p className="mb-3 text-base font-semibold text-yellow-800">{movements.length} talep onayınızı bekliyor</p>
+      )}
 
-      <div className="space-y-3">
+      <div className="space-y-4">
         {movements.map((m) => {
           const prod = products.find((x) => x.id === m.product_id);
           const lot = lots.find((x) => x.id === m.lot_id);
           const who = profiles.find((x) => x.id === m.requested_by)?.full_name ?? m.requested_by.slice(0, 8);
           const msg = msgs[m.id];
+          const rota = route(m);
           return (
-            <div key={m.id} className="rounded-lg border border-gray-200 bg-white p-3 text-gray-900">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="font-medium">{prod?.name ?? "?"}</div>
-                  <div className="text-xs text-gray-500">Lot {lot?.lot_no ?? "-"}</div>
-                </div>
-                <div className="text-right">
-                  <span className="rounded bg-gray-100 px-2 py-0.5 text-xs uppercase">{m.movement_type}</span>
-                  <div className="text-lg font-semibold">
-                    {Number(m.quantity)} {prod?.unit}
+            <div key={m.id} className="rounded-2xl border-2 border-yellow-200 bg-white p-4 shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-lg font-semibold text-gray-900">{prod?.name ?? "?"}</div>
+                  <div className="text-sm text-gray-500">Lot {lot?.lot_no ?? "-"}</div>
+                  <div className="mt-2">
+                    <span className="rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800">
+                      {TYPE_LABELS[m.movement_type] ?? m.movement_type}
+                    </span>
                   </div>
                 </div>
+                <div className="shrink-0 text-right text-2xl font-bold text-gray-900">
+                  {Number(m.quantity)} <span className="text-base font-medium">{prod?.unit}</span>
+                </div>
               </div>
-              <div className="mt-2 text-sm text-gray-700">
-                {locLabel(m.from_location_id)} {"->"} {locLabel(m.to_location_id)}
+              {rota && <div className="mt-3 text-base text-gray-700">{rota}</div>}
+              <div className="mt-2 text-sm text-gray-500">
+                Talep eden: {who} · {fmtDateTime(m.requested_at)}
               </div>
-              <div className="text-xs text-gray-500">
-                {who} - {new Date(m.requested_at).toLocaleString("tr-TR")}
-              </div>
-              {m.note && <div className="mt-1 text-sm">Talep notu: {m.note}</div>}
+              {m.note && <div className="mt-2 text-base text-gray-800">Talep notu: {m.note}</div>}
 
-              <input
-                placeholder="Karar notu (red icin zorunlu)"
-                value={notes[m.id] ?? ""}
-                onChange={(e) => setNotes((prev) => ({ ...prev, [m.id]: e.target.value }))}
-                className="mt-3 w-full rounded border border-gray-300 p-2 text-sm text-gray-900"
-              />
-              <div className="mt-2 flex gap-2">
+              <div className="mt-4">
+                <label htmlFor={"not-" + m.id} className="mb-1 block text-base font-semibold text-gray-800">
+                  Karar notu (reddetmek için zorunlu)
+                </label>
+                <input
+                  id={"not-" + m.id}
+                  value={notes[m.id] ?? ""}
+                  onChange={(e) => setNotes((prev) => ({ ...prev, [m.id]: e.target.value }))}
+                  className="h-12 w-full rounded-xl border-2 border-gray-300 bg-white px-4 text-lg text-gray-900 outline-none focus:border-green-600 focus:ring-4 focus:ring-green-100"
+                />
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-3">
                 <button
                   disabled={busyId === m.id}
                   onClick={() => decide(m, "onay")}
-                  className="flex-1 rounded bg-green-700 p-2 text-white disabled:opacity-50"
+                  className="h-12 rounded-xl bg-green-700 text-lg font-bold text-white hover:bg-green-800 disabled:opacity-60"
                 >
                   Onayla
                 </button>
                 <button
                   disabled={busyId === m.id}
                   onClick={() => decide(m, "red")}
-                  className="flex-1 rounded bg-red-600 p-2 text-white disabled:opacity-50"
+                  className="h-12 rounded-xl bg-red-600 text-lg font-bold text-white hover:bg-red-700 disabled:opacity-60"
                 >
                   Reddet
                 </button>
               </div>
               {msg && msg.text && (
-                <p className={"mt-2 text-sm " + (msg.ok ? "text-green-700" : "text-red-600")}>{msg.text}</p>
+                <div
+                  role={msg.ok ? "status" : "alert"}
+                  className={
+                    "mt-3 rounded-xl border-2 p-3 text-base " +
+                    (msg.ok ? "border-green-300 bg-green-50 text-green-800" : "border-red-300 bg-red-50 text-red-800")
+                  }
+                >
+                  {msg.text}
+                </div>
               )}
             </div>
           );
