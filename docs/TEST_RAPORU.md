@@ -214,3 +214,20 @@ Hareket formunda ilaç, ilaç listesinde gözle aşağı inilerek değil, ad yaz
 | S6 | Çıkış türünde hiçbir şey seçmeden miktar girilip gönderilir | "Lutfen bir stok kalemi secin" uyarısı çıkar, talep gönderilmez | Başarılı |
 
 Not: Giriş türünde lot numarasıyla arama yoktur, çünkü girişte lot henüz oluşmamıştır; lot araması stok kalemi seçilen türlerde çalışır.
+### 7.12 Yeni arayüz (sade, büyük yazılı tasarım)
+
+Uygulamanın yaşlı kullanıcılar dahil herkes tarafından rahat kullanılabilmesi için tüm sayfalar büyük yazılı, sade ve Türkçe karakterli bir tasarıma geçirilmiştir (giriş ekranı, üst menü, stok, hareket, geçmiş, reddedilen, onay, rapor, ürünler, raflar). İş mantığı değiştirilmemiştir. Testler yerelde (localhost:3000) ilgili rol hesaplarıyla yapılmıştır.
+
+| No | Test | Beklenen | Sonuç |
+|----|------|----------|-------|
+| Y1 | Operasyon: Geçmiş sayfasında filtre düğmeleri | Tümü / Beklemede / Onaylandı / Reddedildi düğmeleri sayılarla görünür; Reddedildi seçilince yalnızca reddedilen kayıtlar kalır | Başarılı |
+| Y2 | Müdür: Reddedilen sayfası | Reddedilen denemeler kırmızı kartlarda, ret sebebi (ör. FEFO) kalın ve kırmızı görünür | Başarılı |
+| Y3 | Müdür: Onay sayfası, bekleyen talep yokken | "Bekleyen talep yok. Her şey güncel." yazısı görünür | Başarılı |
+| Y4 | Operasyon: 1 adet çıkış talebi (Adalimumab L088-2) | "Talebiniz alındı. Mesul müdürün onayını bekliyor." mesajı; form temizlenir | Başarılı |
+| Y5 | Müdür: Onay sayfasında bekleyen talep | Talep kartında ürün, lot, raf, talep eden kişi, karar notu kutusu, Onayla ve Reddet düğmeleri görünür | Başarılı |
+| Y6 | Müdür: karar notu yazıp Reddet | Talep Geçmiş'te "Reddedildi" ve karar notuyla görünür; Stok'ta Lot L088-2 miktarı değişmez (100) | Başarılı |
+| Y7 | Müdür menüsünde bekleyen talep rozeti | Bekleyen talep varken Onay yanında kırmızı "1" rozeti görünür; talep sonuçlanınca rozet kaybolur | Başarılı |
+| Y8 | Admin: Ürünler ve Raflar sayfaları | Yeni görünümle açılır; ürün kartları, raf doluluk çubuğu ve formlar görünür (görsel kontrol) | Başarılı |
+| Y9 | Müdür: Rapor sayfası | Yeni görünümle açılır; tarih kutuları, hızlı düğmeler, durum ve tür etiketleri Türkçe (görsel kontrol) | Başarılı |
+
+Not: Onayla düğmesi ve karar notu boşken reddetme denemesi bu bölümde ayrıca denenmemiştir; ilgili iş mantığı değiştirilmemiştir.

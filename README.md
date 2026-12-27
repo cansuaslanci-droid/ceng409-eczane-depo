@@ -34,6 +34,7 @@ Eczane deposunda lot, son kullanma tarihi (SKT), soğuk zincir ve kontrollü ür
 - FEFO (ilk biten ilk çıkar): çıkış yapılırken seçilen partiden daha yakın SKT'li, süresi geçmemiş ve stoğu olan başka bir parti varsa işlem reddedilir ve hangi partinin önce kullanılması gerektiği (lot, SKT, raf) gösterilir. Reddedilen istek "Reddedilen" sayfasına da kaydedilir.
 - Hareket raporu: admin ve mesul müdür, tarih aralığına (isteğe bağlı işlem türü ve duruma) göre hareketleri raporlar. Rapor; durum ve tür sayılarını, ürün bazında onaylanan miktarları ve hareketlerin ayrıntılı tablosunu gösterir. Operasyon personeli bu sayfayı göremez.
 - Aramalı seçim: hareket formunda ilaç ve stok kalemi; ad, ürün kodu, barkod, lot numarası veya raf yazılarak aranır (Türkçe karakterden bağımsız). Her satırda lot, SKT, raf ve mevcut miktar görünür; aynı ilaçta SKT bilgisi en yakın olan parti üstte sıralanır. Giriş türünde ürün ad, kod ve barkoda göre aranır.
+- **Sade ve büyük yazılı arayüz:** Tüm sayfalar yaşlı kullanıcıların da rahat kullanabilmesi için büyük yazılı, anlaşılır Türkçe mesajlı ve renkli durum etiketli tasarlandı. Mesul müdürün menüsünde onay bekleyen talep sayısı kırmızı rozetle gösterilir.
 
 ## Roller
 | Rol | Yetkiler |
