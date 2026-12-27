@@ -6,17 +6,17 @@ import NavBar from "@/components/NavBar";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
 });
 
 export const metadata: Metadata = {
   title: "Eczane Deposu Stok Takip",
-  description: "CENG 409 - Eczane deposu stok takip uygulamasi",
+  description: "CENG 409 - Eczane deposu stok takip uygulaması",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -33,4 +33,3 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     </html>
   );
 }
-

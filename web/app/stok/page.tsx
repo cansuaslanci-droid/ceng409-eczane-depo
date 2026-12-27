@@ -10,7 +10,33 @@ type Loc = { id: string; code: string; warehouse_id: string };
 type Warehouse = { id: string; name: string };
 type Balance = { lot_id: string; location_id: string; quantity: number };
 
-const RX: Record<string, string> = { beyaz: "bg-gray-100 text-gray-800", kirmizi: "bg-red-100 text-red-800", yesil: "bg-green-100 text-green-800", mor: "bg-purple-100 text-purple-800", turuncu: "bg-orange-100 text-orange-800" };
+const RX: Record<string, string> = {
+  beyaz: "bg-gray-100 text-gray-800",
+  kirmizi: "bg-red-100 text-red-800",
+  yesil: "bg-green-100 text-green-800",
+  mor: "bg-purple-100 text-purple-800",
+  turuncu: "bg-orange-100 text-orange-800",
+};
+
+const RX_LABEL: Record<string, string> = {
+  beyaz: "Beyaz reçete",
+  kirmizi: "Kırmızı reçete",
+  yesil: "Yeşil reçete",
+  mor: "Mor reçete",
+  turuncu: "Turuncu reçete",
+};
+
+function norm(s: string) {
+  return s
+    .toLocaleLowerCase("tr")
+    .replace(/ı/g, "i")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+function fmtTarih(d: string) {
+  return d.split("-").reverse().join(".");
+}
 
 export default function StokPage() {
   const router = useRouter();
@@ -21,6 +47,7 @@ export default function StokPage() {
   const [balances, setBalances] = useState<Balance[]>([]);
   const [criticalIds, setCriticalIds] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState("");
+  const [onlyCritical, setOnlyCritical] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -72,82 +99,121 @@ export default function StokPage() {
             where: (loc ? whMap.get(loc.warehouse_id) + " / " + loc.code : "?"),
             qty: Number(bal.quantity),
           };
-        });
+        })
+        .sort((a, b) => a.expiry.localeCompare(b.expiry));
       const total = rows.reduce((sum, r) => sum + r.qty, 0);
       return { prod, rows, total, critical: criticalIds.has(prod.id) };
     });
   }, [products, lots, locs, warehouses, balances, criticalIds]);
 
-  const q = search.trim().toLowerCase();
-  const filtered = items.filter(
-    (it) => !q || it.prod.name.toLowerCase().includes(q) || it.prod.code.toLowerCase().includes(q) || (it.prod.barcode ?? "").includes(q)
-  );
+  const tokens = norm(search.trim()).split(/\s+/).filter(Boolean);
+  const filtered = items.filter((it) => {
+    if (onlyCritical && !it.critical) return false;
+    if (tokens.length === 0) return true;
+    const hay = norm(
+      it.prod.name + " " + it.prod.code + " " + (it.prod.barcode ?? "") + " " + it.rows.map((r) => r.lotNo).join(" ")
+    );
+    return tokens.every((t) => hay.includes(t));
+  });
   const criticalCount = items.filter((it) => it.critical).length;
   const today = new Date().toISOString().slice(0, 10);
-  const soon = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-
-  async function signOut() {
-    await supabase.auth.signOut();
-    router.replace("/login");
-  }
+  const soon = new Date(new Date().getTime() + 30 * 86400000).toISOString().slice(0, 10);
 
   return (
-    <main className="mx-auto max-w-3xl p-4">
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Stok Listesi</h1>
-        <button onClick={signOut} className="rounded bg-gray-800 px-3 py-1 text-sm text-white">
-          Cikis
-        </button>
+    <main className="mx-auto max-w-5xl p-4 pb-12">
+      <div className="mb-4">
+        <h1 className="text-2xl font-bold text-gray-900">Stok Listesi</h1>
+        <p className="text-base text-gray-600">Depodaki ilaçlar, lotları ve son kullanma tarihleri.</p>
       </div>
 
       <input
         type="search"
-        placeholder="Urun adi, kodu veya barkod ara..."
+        placeholder="İlaç adı, kod, barkod veya lot yazın..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        className="mb-3 w-full rounded border border-gray-300 p-2 text-gray-900"
+        className="mb-4 h-14 w-full rounded-xl border-2 border-gray-300 bg-white px-4 text-lg text-gray-900 outline-none focus:border-green-600 focus:ring-4 focus:ring-green-100"
       />
 
-      {error && <p className="mb-3 text-sm text-red-600">Hata: {error}</p>}
+      {error && (
+        <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-base text-red-700">
+          Hata: {error}
+        </p>
+      )}
+
       {criticalCount > 0 && (
-        <div className="mb-3 rounded bg-red-50 p-3 text-sm text-red-700">
-          Kritik stokta {criticalCount} urun var.
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4">
+          <p className="text-base font-semibold text-red-800">Kritik stokta {criticalCount} ilaç var.</p>
+          <button
+            onClick={() => setOnlyCritical(!onlyCritical)}
+            className="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-100"
+          >
+            {onlyCritical ? "Tüm ilaçları göster" : "Sadece kritik olanları göster"}
+          </button>
         </div>
       )}
-      {loading && <p>Yukleniyor...</p>}
 
-      <div className="space-y-3">
+      {loading && <p className="text-base text-gray-700">Yükleniyor...</p>}
+      {!loading && !error && (
+        <p className="mb-3 text-sm text-gray-600">{filtered.length} ilaç gösteriliyor</p>
+      )}
+      {!loading && !error && filtered.length === 0 && (
+        <p className="rounded-xl bg-white p-6 text-center text-base text-gray-600">Aramanıza uygun ilaç bulunamadı.</p>
+      )}
+
+      <div className="space-y-4">
         {filtered.map(({ prod, rows, total, critical }) => (
           <div
             key={prod.id}
-            className={"rounded-lg border bg-white p-3 text-gray-900 " + (critical ? "border-red-400" : "border-gray-200")}
+            className={"rounded-2xl border-2 bg-white p-4 shadow-sm " + (critical ? "border-red-300" : "border-green-100")}
           >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="font-medium">{prod.name}</div>
-                <div className="text-xs text-gray-500">{prod.code}{prod.barcode ? " - " + prod.barcode : ""}</div><div className="mt-1 flex flex-wrap gap-1">{prod.storage_requirement === "soguk_zincir" && <span className="rounded bg-blue-100 px-2 py-0.5 text-xs text-blue-800">Soguk zincir (2-8 C)</span>}<span className={"rounded px-2 py-0.5 text-xs " + (RX[prod.prescription_type] ?? "bg-gray-100")}>{prod.prescription_type} recete{prod.is_controlled ? " - sadece mudur" : ""}</span></div>
-              </div>
-              <div className="text-right">
-                <div className={"text-lg font-semibold " + (critical ? "text-red-600" : "")}>
-                  {total} {prod.unit}
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-lg font-semibold text-gray-900">{prod.name}</div>
+                <div className="text-sm text-gray-500">{prod.code}{prod.barcode ? " · " + prod.barcode : ""}</div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {prod.storage_requirement === "soguk_zincir" && (
+                    <span className="rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800">Soğuk zincir (2-8 °C)</span>
+                  )}
+                  <span className={"rounded-full px-3 py-1 text-sm font-medium " + (RX[prod.prescription_type] ?? "bg-gray-100 text-gray-800")}>
+                    {RX_LABEL[prod.prescription_type] ?? prod.prescription_type}
+                    {prod.is_controlled ? " · sadece müdür" : ""}
+                  </span>
+                  {critical && (
+                    <span className="rounded-full bg-red-600 px-3 py-1 text-sm font-semibold text-white">Kritik stok</span>
+                  )}
                 </div>
-                <div className="text-xs text-gray-500">Min: {Number(prod.min_stock)}</div>
+              </div>
+              <div className="shrink-0 text-right">
+                <div className={"text-2xl font-bold " + (critical ? "text-red-600" : "text-gray-900")}>
+                  {total} <span className="text-base font-medium">{prod.unit}</span>
+                </div>
+                <div className="text-sm text-gray-500">Minimum: {Number(prod.min_stock)}</div>
               </div>
             </div>
-            {critical && <div className="mt-1 text-xs font-medium text-red-600">KRITIK STOK</div>}
-            <ul className="mt-2 space-y-1 border-t pt-2 text-sm">
-              {rows.length === 0 && <li className="text-gray-500">Stokta yok</li>}
-              {rows.map((r) => (
-                <li key={r.key} className="flex flex-wrap justify-between gap-x-3">
-                  <span>
-                    Lot {r.lotNo} - SKT {r.expiry}
-                    {r.expiry < today && <b className="ml-1 text-red-600">(SKT gecmis)</b>}{r.expiry >= today && r.expiry <= soon && <b className="ml-1 text-orange-600">(SKT yaklasiyor)</b>}
-                  </span>
-                  <span className="text-gray-600">
-                    {r.where}: <b>{r.qty}</b>
-                  </span>
-                </li>
-              ))}
+
+            <ul className="mt-3 divide-y divide-gray-100 border-t border-gray-200">
+              {rows.length === 0 && <li className="py-3 text-base text-gray-500">Stokta yok</li>}
+              {rows.map((r) => {
+                const gecmis = r.expiry < today;
+                const yakin = !gecmis && r.expiry <= soon;
+                return (
+                  <li key={r.key} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="font-semibold text-gray-900">Lot {r.lotNo}</span>
+                      <span className="text-base text-gray-700">SKT {fmtTarih(r.expiry)}</span>
+                      {gecmis && (
+                        <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-sm font-semibold text-red-700">SKT geçmiş</span>
+                      )}
+                      {yakin && (
+                        <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-sm font-semibold text-orange-700">SKT yaklaşıyor</span>
+                      )}
+                    </div>
+                    <div className="text-base text-gray-700">
+                      {r.where}: <b className="text-gray-900">{r.qty}</b>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ))}
@@ -155,6 +221,3 @@ export default function StokPage() {
     </main>
   );
 }
-
-
-
