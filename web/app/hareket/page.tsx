@@ -13,13 +13,24 @@ type Warehouse = { id: string; name: string };
 type Balance = { lot_id: string; location_id: string; quantity: number };
 
 const TYPE_LABELS: Record<string, string> = {
-  giris: "Giris",
-  cikis: "Cikis",
+  giris: "Giriş",
+  cikis: "Çıkış",
   transfer: "Transfer",
-  duzeltme: "Sayim duzeltmesi",
-  imha: "Imha",
-  iade: "Iade",
+  duzeltme: "Sayım düzeltmesi",
+  imha: "İmha",
+  iade: "İade",
 };
+
+const TYPE_HELP: Record<string, string> = {
+  giris: "Depoya yeni ilaç geldi. İlacı, lot numarasını ve son kullanma tarihini girin.",
+  cikis: "İlaç depodan çıkıyor. Son kullanma tarihi en yakın lot önce kullanılmalıdır.",
+  transfer: "İlaç depo içinde başka bir rafa taşınıyor.",
+  duzeltme: "Sayım sonucu, sistemdeki miktar gerçek miktarla uyuşmuyor.",
+  imha: "Süresi geçmiş ya da bozulmuş ilaç imha ediliyor.",
+  iade: "İlaç iade ediliyor. Seçilen stok kaleminden düşülür.",
+};
+
+type Msg = { ok: boolean; title?: string; text: string };
 
 function fmtDate(d: string | undefined): string {
   if (!d) return "?";
@@ -35,6 +46,7 @@ export default function HareketPage() {
   const [locs, setLocs] = useState<Loc[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [balances, setBalances] = useState<Balance[]>([]);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const [type, setType] = useState("giris");
   const [direction, setDirection] = useState("eksik");
@@ -49,7 +61,7 @@ export default function HareketPage() {
   const [note, setNote] = useState("");
 
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [message, setMessage] = useState<Msg | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -74,10 +86,10 @@ export default function HareketPage() {
       setBalances((b.data ?? []) as Balance[]);
     }
     load();
-  }, [router]);
+  }, [router, reloadKey]);
 
   const allowedTypes =
-    role === "operasyon"
+    role !== "admin" && role !== "mesul_mudur"
       ? ["giris", "cikis", "transfer", "duzeltme"]
       : ["giris", "cikis", "transfer", "duzeltme", "imha", "iade"];
 
@@ -135,7 +147,7 @@ export default function HareketPage() {
 
   const productSelectOptions = products.map((p) => ({
     value: p.id,
-    label: p.name + " (" + p.code + ")",
+    label: p.name + " | Kod: " + p.code,
     search: p.barcode ?? "",
   }));
   const stockSelectOptions = visibleOptions.map((o) => ({ value: o.key, label: o.label, search: o.search }));
@@ -165,15 +177,15 @@ export default function HareketPage() {
     setMessage(null);
 
     if (type === "giris" && !productId) {
-      setMessage({ ok: false, text: "Lutfen bir urun secin" });
+      setMessage({ ok: false, title: "Eksik bilgi", text: "Lütfen bir ürün seçin." });
       return;
     }
     if (type !== "giris" && needsLotPick && !lotId) {
-      setMessage({ ok: false, text: "Lutfen bir lot secin" });
+      setMessage({ ok: false, title: "Eksik bilgi", text: "Lütfen bir lot seçin." });
       return;
     }
     if (type !== "giris" && !needsLotPick && !balanceKey) {
-      setMessage({ ok: false, text: "Lutfen bir stok kalemi secin" });
+      setMessage({ ok: false, title: "Eksik bilgi", text: "Lütfen bir stok kalemi seçin." });
       return;
     }
 
@@ -203,155 +215,229 @@ export default function HareketPage() {
     const { data, error } = await supabase.rpc("submit_movement", args);
     setBusy(false);
     if (error) {
-      setMessage({ ok: false, text: error.message });
+      setMessage({ ok: false, title: "Bir sorun oluştu", text: error.message });
     } else if (data && data.ok === false) {
-      setMessage({ ok: false, text: "Reddedildi: " + String(data.reason) });
+      setMessage({ ok: false, title: "Talep reddedildi", text: String(data.reason) });
     } else {
-      setMessage({ ok: true, text: "Talep gonderildi. Sonuc: " + JSON.stringify(data) });
+      const status = (data as { status?: string } | null)?.status;
+      let text = "Talebiniz gönderildi.";
+      if (status === "onaylandi") text = "İşlem tamamlandı. Stok güncellendi.";
+      else if (status === "beklemede") text = "Talebiniz alındı. Mesul müdürün onayını bekliyor.";
+      setMessage({ ok: true, text });
       setQty("");
       setNote("");
+      setBalanceKey("");
+      setLotId("");
+      setReloadKey((k) => k + 1);
     }
   }
 
-  const inputCls = "w-full rounded border border-gray-300 p-2 text-gray-900";
+  const inputCls =
+    "h-12 w-full rounded-xl border-2 border-gray-300 bg-white px-4 text-lg text-gray-900 outline-none focus:border-green-600 focus:ring-4 focus:ring-green-100";
+  const labelCls = "mb-1 block text-base font-semibold text-gray-800";
+  const stepCls = "mb-3 text-xl font-bold text-green-800";
+  const tileCls = (aktif: boolean) =>
+    "rounded-xl border-2 px-3 py-3 text-left transition-colors " +
+    (aktif
+      ? "border-green-700 bg-green-700 text-white"
+      : "border-gray-300 bg-white text-gray-800 hover:border-green-500 hover:bg-green-50");
 
   return (
-    <main className="mx-auto max-w-lg p-4">
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Stok Hareketi</h1>
-        <Link href="/stok" className="text-sm text-green-700 underline">
+    <main className="mx-auto max-w-2xl p-4 pb-12">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Stok Hareketi</h1>
+          <p className="text-base text-gray-600">Adım adım doldurun, sonunda &quot;Talebi gönder&quot; düğmesine basın.</p>
+        </div>
+        <Link
+          href="/stok"
+          className="rounded-lg border border-green-300 bg-white px-4 py-2 text-base font-semibold text-green-800 hover:bg-green-50"
+        >
           Stok listesi
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3 rounded-lg bg-white p-4 text-gray-900 shadow">
-        <label className="block text-sm">
-          Barkod (okutun veya yazin)
-          <input
-            value={barcode}
-            onChange={(e) => handleBarcode(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.preventDefault();
-            }}
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="Ornek: 8690000000011"
-            className={inputCls}
-          />
-        </label>
-        {code !== "" &&
-          (matched ? (
-            <p className="text-sm text-green-700">Urun: {matched.name}</p>
-          ) : (
-            <p className="text-sm text-red-600">Urun bulunamadi: bu barkoda kayitli urun yok.</p>
-          ))}
-
-        <label className="block text-sm">
-          Hareket turu
-          <select value={type} onChange={(e) => setType(e.target.value)} className={inputCls}>
+      <form onSubmit={handleSubmit} className="space-y-7 rounded-2xl bg-white p-6 text-gray-900 shadow-md">
+        <section>
+          <h2 className={stepCls}>1. Ne yapmak istiyorsunuz?</h2>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {allowedTypes.map((t) => (
-              <option key={t} value={t}>
+              <button
+                key={t}
+                type="button"
+                aria-pressed={type === t}
+                onClick={() => setType(t)}
+                className={tileCls(type === t) + " text-center text-lg font-semibold"}
+              >
                 {TYPE_LABELS[t]}
-              </option>
+              </button>
             ))}
-          </select>
-        </label>
+          </div>
+          <p className="mt-3 rounded-xl bg-green-50 p-3 text-base text-green-900">{TYPE_HELP[type]}</p>
 
-        {type === "duzeltme" && (
-          <label className="block text-sm">
-            Sayim sonucu
-            <select value={direction} onChange={(e) => setDirection(e.target.value)} className={inputCls}>
-              <option value="eksik">Eksik (sistem stoku azaltilir)</option>
-              <option value="fazla">Fazla (sistem stoku artirilir)</option>
-            </select>
-          </label>
-        )}
-        {type === "iade" && (
-          <p className="text-xs text-gray-600">Iade, secilen stok kaleminden dusulur.</p>
-        )}
+          {type === "duzeltme" && (
+            <div className="mt-3">
+              <span className={labelCls}>Sayım sonucu nedir?</span>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  aria-pressed={direction === "eksik"}
+                  onClick={() => setDirection("eksik")}
+                  className={tileCls(direction === "eksik")}
+                >
+                  <div className="text-lg font-semibold">Eksik çıktı</div>
+                  <div className="text-sm opacity-90">Sistemdeki miktar azaltılır</div>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={direction === "fazla"}
+                  onClick={() => setDirection("fazla")}
+                  className={tileCls(direction === "fazla")}
+                >
+                  <div className="text-lg font-semibold">Fazla çıktı</div>
+                  <div className="text-sm opacity-90">Sistemdeki miktar artırılır</div>
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
 
-        {type === "giris" && (
-          <>
-            <div className="block text-sm">
-              <span className="mb-1 block">Urun (adini, kodunu veya barkodunu yazarak arayin)</span>
+        <section className="space-y-4">
+          <h2 className={stepCls}>2. İlacı seçin</h2>
+
+          <div>
+            <label className={labelCls} htmlFor="barkod">Barkod (isteğe bağlı)</label>
+            <p className="mb-1 text-sm text-gray-600">
+              Barkod okuyucunuz varsa ilacın barkodunu okutun. Yoksa aşağıdan ilacı adıyla arayabilirsiniz.
+            </p>
+            <input
+              id="barkod"
+              value={barcode}
+              onChange={(e) => handleBarcode(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.preventDefault();
+              }}
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="Örnek: 8690000000011"
+              className={inputCls}
+            />
+            {code !== "" &&
+              (matched ? (
+                <p className="mt-1 text-base font-semibold text-green-700">Ürün: {matched.name}</p>
+              ) : (
+                <p className="mt-1 text-base text-red-600">Ürün bulunamadı: bu barkoda kayıtlı ürün yok.</p>
+              ))}
+          </div>
+
+          {type === "giris" && (
+            <>
+              <div>
+                <span className={labelCls}>İlaç (adını, kodunu veya barkodunu yazarak arayın)</span>
+                <SearchSelect
+                  options={productSelectOptions}
+                  value={productId}
+                  onChange={setProductId}
+                  placeholder="İlaç adını yazın..."
+                  emptyText="Eşleşen ürün yok"
+                />
+              </div>
+              <div>
+                <label className={labelCls} htmlFor="lotno">Lot numarası</label>
+                <input id="lotno" required value={lotNo} onChange={(e) => setLotNo(e.target.value)} className={inputCls} />
+              </div>
+              <div>
+                <label className={labelCls} htmlFor="skt">Son kullanma tarihi</label>
+                <input id="skt" required type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} className={inputCls} />
+              </div>
+            </>
+          )}
+
+          {needsStockItem && (
+            <div>
+              <span className={labelCls}>Stok kalemi (ilaç adı, lot veya raf yazarak arayın)</span>
               <SearchSelect
-                options={productSelectOptions}
-                value={productId}
-                onChange={setProductId}
-                placeholder="Ilac adini yazin..."
-                emptyText="Eslesen urun yok"
+                options={stockSelectOptions}
+                value={balanceKey}
+                onChange={setBalanceKey}
+                placeholder="İlaç adını yazın..."
+                emptyText="Eşleşen stok kalemi yok"
+              />
+              {matched && visibleOptions.length === 0 && (
+                <span className="mt-1 block text-base text-red-600">Bu ürünün stokta kalemi yok.</span>
+              )}
+            </div>
+          )}
+
+          {needsLotPick && (
+            <div>
+              <span className={labelCls}>Lot (ilaç adı veya lot yazarak arayın)</span>
+              <SearchSelect
+                options={lotSelectOptions}
+                value={lotId}
+                onChange={setLotId}
+                placeholder="İlaç adını yazın..."
+                emptyText="Eşleşen lot yok"
               />
             </div>
-            <label className="block text-sm">
-              Lot no
-              <input required value={lotNo} onChange={(e) => setLotNo(e.target.value)} className={inputCls} />
-            </label>
-            <label className="block text-sm">
-              Son kullanma tarihi
-              <input required type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} className={inputCls} />
-            </label>
-          </>
-        )}
+          )}
 
-        {needsStockItem && (
-          <div className="block text-sm">
-            <span className="mb-1 block">Stok kalemi (ilac adi, lot veya raf yazarak arayin)</span>
-            <SearchSelect
-              options={stockSelectOptions}
-              value={balanceKey}
-              onChange={setBalanceKey}
-              placeholder="Ilac adini yazin..."
-              emptyText="Eslesen stok kalemi yok"
-            />
-            {matched && visibleOptions.length === 0 && (
-              <span className="mt-1 block text-xs text-red-600">Bu urunun stokta kalemi yok.</span>
-            )}
-          </div>
-        )}
+          {needsToLoc && (
+            <div>
+              <label className={labelCls} htmlFor="raf">{type === "duzeltme" ? "Raf" : "Hedef raf"}</label>
+              <select id="raf" required value={toLocId} onChange={(e) => setToLocId(e.target.value)} className={inputCls}>
+                <option value="">Seçiniz</option>
+                {locs.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {locLabel(l)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </section>
 
-        {needsLotPick && (
-          <div className="block text-sm">
-            <span className="mb-1 block">Lot (ilac adi veya lot yazarak arayin)</span>
-            <SearchSelect
-              options={lotSelectOptions}
-              value={lotId}
-              onChange={setLotId}
-              placeholder="Ilac adini yazin..."
-              emptyText="Eslesen lot yok"
+        <section className="space-y-4">
+          <h2 className={stepCls}>3. Miktar</h2>
+          <div>
+            <label className={labelCls} htmlFor="miktar">Miktar</label>
+            <input
+              id="miktar"
+              required
+              type="number"
+              min="0"
+              step="any"
+              inputMode="decimal"
+              value={qty}
+              onChange={(e) => setQty(e.target.value)}
+              className={inputCls}
             />
           </div>
-        )}
+          <div>
+            <label className={labelCls} htmlFor="not">{noteRequired ? "Açıklama (zorunlu)" : "Not (isteğe bağlı)"}</label>
+            <input id="not" required={noteRequired} value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} />
+          </div>
+        </section>
 
-        {needsToLoc && (
-          <label className="block text-sm">
-            {type === "duzeltme" ? "Raf" : "Hedef raf"}
-            <select required value={toLocId} onChange={(e) => setToLocId(e.target.value)} className={inputCls}>
-              <option value="">Seciniz</option>
-              {locs.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {locLabel(l)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
-        <label className="block text-sm">
-          Miktar
-          <input required type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} className={inputCls} />
-        </label>
-        <label className="block text-sm">
-          {noteRequired ? "Aciklama (zorunlu)" : "Not (istege bagli)"}
-          <input required={noteRequired} value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} />
-        </label>
-
-        <button type="submit" disabled={busy} className="w-full rounded bg-green-700 p-2 text-white disabled:opacity-50">
-          {busy ? "Gonderiliyor..." : "Talebi gonder"}
+        <button
+          type="submit"
+          disabled={busy}
+          className="h-14 w-full rounded-xl bg-green-700 text-xl font-bold text-white hover:bg-green-800 disabled:opacity-60"
+        >
+          {busy ? "Gönderiliyor..." : "Talebi gönder"}
         </button>
 
-        {message && (
-          <p className={"text-sm " + (message.ok ? "text-green-700" : "text-red-600")}>{message.text}</p>
-        )}
+        {message &&
+          (message.ok ? (
+            <div role="status" className="rounded-xl border-2 border-green-300 bg-green-50 p-4 text-lg font-semibold text-green-800">
+              {message.text}
+            </div>
+          ) : (
+            <div role="alert" className="rounded-xl border-2 border-red-300 bg-red-50 p-4 text-base text-red-800">
+              <div className="text-lg font-semibold">{message.title ?? "İşlem yapılamadı"}</div>
+              <div className="mt-1">{message.text}</div>
+            </div>
+          ))}
       </form>
     </main>
   );
