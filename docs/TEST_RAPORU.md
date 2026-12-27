@@ -200,3 +200,17 @@ FEFO reddetme mesajı, kullanıcıyı yönlendirecek şekilde genişletildi: ür
 | No | Senaryo | Beklenen | Sonuç |
 |----|---------|----------|-------|
 | F3 | Operasyon kullanıcısı Adalimumab 40 mg Kalem için daha uzak SKT'li partiden (Lot L088-1) çıkış ister | Mesajda ürün adı, kod, kullanılması gereken lot, SKT, raf ve toplam miktar yer alır | Başarılı: "FEFO kuralı: Adalimumab 40 mg Kalem (ILC-088) ürününün daha yakın SKT'li partisi var. Önce Lot L088-2 kullanılmalı (SKT 19.04.2027, raf: SOG-02 (100), toplam 100 adet)" |
+### 7.11 Aramalı ürün ve stok kalemi seçimi (hareket formu)
+
+Hareket formunda ilaç, ilaç listesinde gözle aşağı inilerek değil, ad yazılarak seçilir. Giriş türünde "Ürün" kutusu ürün adı, kod ve barkoda göre; çıkış, transfer, düzeltme, imha ve iade türlerinde "Stok kalemi" kutusu ilaç adı, ürün kodu, barkod, lot numarası ve raf bilgisine göre aranır. Arama Türkçe karakterlerden bağımsızdır (ı/i, ş/s gibi). Her stok kalemi satırında ilaç adı, lot, SKT, depo/raf ve mevcut miktar görünür; liste ada göre, aynı ilaçta SKT'si en yakın parti üstte olacak şekilde sıralanır. Test, canlı sitede (Vercel) operasyon kullanıcısı ile yapılmıştır.
+
+| No | Senaryo | Beklenen | Sonuç |
+|----|---------|----------|-------|
+| S1 | Çıkış türünde stok kalemi kutusuna `para` yazılır | Ada göre liste daralır, sonuç sayısı görünür | Başarılı: 5 sonuç |
+| S2 | Çıkış türünde kutuya lot numarası `L088` yazılır | Lota göre arama yapılır, SKT'si yakın lot üstte | Başarılı: 2 sonuç; Lot L088-2 (SKT 19.04.2027) üstte, Lot L088-1 (SKT 20.12.2028) altta |
+| S3 | Bir satır seçilir, sağdaki X düğmesine basılır | Seçim temizlenir | Başarılı. Gözlem: X'ten sonra liste kendiliğinden açılmaz, kutuya yazınca açılır |
+| S4 | `ibu` yazılır, aşağı ok ile satıra inilir, Enter'a basılır | Satır klavyeyle seçilir | Başarılı |
+| S5 | Giriş türünde "Ürün" kutusuna `insulin` yazılır | İlgili ürünler listelenir | Başarılı |
+| S6 | Çıkış türünde hiçbir şey seçmeden miktar girilip gönderilir | "Lutfen bir stok kalemi secin" uyarısı çıkar, talep gönderilmez | Başarılı |
+
+Not: Giriş türünde lot numarasıyla arama yoktur, çünkü girişte lot henüz oluşmamıştır; lot araması stok kalemi seçilen türlerde çalışır.

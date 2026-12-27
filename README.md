@@ -33,6 +33,7 @@ Eczane deposunda lot, son kullanma tarihi (SKT), soğuk zincir ve kontrollü ür
 - Oturum güvenliği: 30 dakika hareketsiz kalan kullanıcı otomatik çıkış yapılıp giriş sayfasına yönlendirilir. Son 2 dakikada ekranda uyarı çıkar; fare, klavye veya dokunma hareketi sayacı sıfırlar. Tarayıcı kapatılıp süre dolduktan sonra açılırsa oturum kapalı sayılır.
 - FEFO (ilk biten ilk çıkar): çıkış yapılırken seçilen partiden daha yakın SKT'li, süresi geçmemiş ve stoğu olan başka bir parti varsa işlem reddedilir ve hangi partinin önce kullanılması gerektiği (lot, SKT, raf) gösterilir. Reddedilen istek "Reddedilen" sayfasına da kaydedilir.
 - Hareket raporu: admin ve mesul müdür, tarih aralığına (isteğe bağlı işlem türü ve duruma) göre hareketleri raporlar. Rapor; durum ve tür sayılarını, ürün bazında onaylanan miktarları ve hareketlerin ayrıntılı tablosunu gösterir. Operasyon personeli bu sayfayı göremez.
+- Aramalı seçim: hareket formunda ilaç ve stok kalemi; ad, ürün kodu, barkod, lot numarası veya raf yazılarak aranır (Türkçe karakterden bağımsız). Her satırda lot, SKT, raf ve mevcut miktar görünür; aynı ilaçta SKT bilgisi en yakın olan parti üstte sıralanır. Giriş türünde ürün ad, kod ve barkoda göre aranır.
 
 ## Roller
 | Rol | Yetkiler |
@@ -59,10 +60,10 @@ Supabase projesinde **SQL Editor** üzerinden sırayla çalıştırılır:
 6. `006_personel_yetkileri.sql`
 7. `007_recete_turu.sql`
 8. `008_otomatik_barkod.sql`
-9. '009_raf_kapasitesi.sql'
-10. '010_fefo.sql'
-10. '011_ornek_ilaclar.sql (isteğe bağlı: 100 örnek ilaç, farklı SKT, tür ve miktarlarla; yalnızca bir kez çalıştırılır)
-    '012_fefo_urun_adi.sql (FEFO reddetme mesajına ürün adı, lot, raf ve miktar bilgisi eklendi)
+9. `009_raf_kapasitesi.sql`
+10. `010_fefo.sql`
+11. `011_ornek_ilaclar.sql` (isteğe bağlı: 100 örnek ilaç, farklı SKT, tür ve miktarlarla; yalnızca bir kez çalıştırılır)
+12. `012_fefo_urun_adi.sql` (FEFO reddetme mesajına ürün adı, lot, raf ve miktar bilgisi eklendi)
 
 Ek dosyalar:
 - `000_sifirla_YALNIZCA_TEST.sql`: Tabloları sıfırlar. Yalnızca test projesinde, gerekirse çalıştırılır. Supabase canlı projesinde çalıştırılmaz.
