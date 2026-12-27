@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { TYPE_LABELS, STATUS_LABELS, STATUS_STYLES, fmtDateTime } from "@/lib/etiketler";
 
 type Movement = {
   id: string;
@@ -28,14 +29,14 @@ type Profile = { id: string; full_name: string };
 
 const TYPES = ["giris", "cikis", "transfer", "duzeltme", "imha", "iade"];
 const STATUSES = ["beklemede", "onaylandi", "reddedildi"];
-const STATUS_STYLES: Record<string, string> = {
-  beklemede: "bg-yellow-100 text-yellow-800",
-  onaylandi: "bg-green-100 text-green-800",
-  reddedildi: "bg-red-100 text-red-800",
-};
 const COLS =
   "id, movement_type, status, product_id, lot_id, from_location_id, to_location_id, quantity, note, requested_by, requested_at, decided_by, decided_at, decision_note";
 const PAGE = 1000;
+
+const inputCls =
+  "mt-1 h-12 w-full rounded-xl border-2 border-gray-300 bg-white px-3 text-base text-gray-900 focus:border-green-600 focus:outline-none";
+const quickCls =
+  "h-12 rounded-xl border-2 border-gray-300 bg-white px-4 text-base font-semibold text-gray-800 hover:border-green-500 hover:bg-green-50";
 
 function daysAgo(n: number): string {
   const d = new Date();
@@ -66,11 +67,11 @@ export default function RaporPage() {
     async (startS: string, endS: string, type: string, status: string) => {
       setError(null);
       if (!startS || !endS) {
-        setError("Baslangic ve bitis tarihi secin");
+        setError("Başlangıç ve bitiş tarihini seçin");
         return;
       }
       if (startS > endS) {
-        setError("Baslangic tarihi bitis tarihinden sonra olamaz");
+        setError("Başlangıç tarihi bitiş tarihinden sonra olamaz");
         return;
       }
       setLoading(true);
@@ -176,7 +177,7 @@ export default function RaporPage() {
 
   function personName(id: string | null) {
     if (!id) return "-";
-    return profMap.get(id)?.full_name ?? id.slice(0, 8);
+    return profMap.get(id)?.full_name ?? "Diğer kullanıcı";
   }
 
   function quick(days: number) {
@@ -187,133 +188,112 @@ export default function RaporPage() {
     void runReport(s, e, typeF, statusF);
   }
 
-  if (!allowed) return <p className="p-6">Yukleniyor...</p>;
+  if (!allowed) return <p className="p-6 text-base text-gray-700">Yükleniyor...</p>;
 
   return (
-    <main className="mx-auto max-w-6xl space-y-5 p-4 text-gray-900">
-      <h1 className="text-xl font-semibold">Hareket Raporu</h1>
+    <main className="mx-auto max-w-6xl space-y-5 p-4 pb-12 text-gray-900">
+      <div>
+        <h1 className="text-2xl font-bold">Hareket Raporu</h1>
+        <p className="text-base text-gray-600">Tarih aralığı seçin, istediğiniz hareketleri görün.</p>
+      </div>
 
       <form
-        className="space-y-3 rounded border border-gray-200 bg-white p-4"
+        className="space-y-4 rounded-2xl border border-green-100 bg-white p-5 shadow-sm"
         onSubmit={(e) => {
           e.preventDefault();
           void runReport(start, end, typeF, statusF);
         }}
       >
-        <div className="grid gap-3 sm:grid-cols-4">
-          <label className="text-sm">
-            Baslangic tarihi
-            <input
-              type="date"
-              className="mt-1 w-full rounded border border-gray-300 p-2"
-              value={start}
-              onChange={(e) => setStart(e.target.value)}
-            />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="block text-base font-semibold text-gray-800">
+            Başlangıç tarihi
+            <input type="date" className={inputCls} value={start} onChange={(e) => setStart(e.target.value)} />
           </label>
-          <label className="text-sm">
-            Bitis tarihi
-            <input
-              type="date"
-              className="mt-1 w-full rounded border border-gray-300 p-2"
-              value={end}
-              onChange={(e) => setEnd(e.target.value)}
-            />
+          <label className="block text-base font-semibold text-gray-800">
+            Bitiş tarihi
+            <input type="date" className={inputCls} value={end} onChange={(e) => setEnd(e.target.value)} />
           </label>
-          <label className="text-sm">
-            Islem turu
-            <select
-              className="mt-1 w-full rounded border border-gray-300 p-2"
-              value={typeF}
-              onChange={(e) => setTypeF(e.target.value)}
-            >
+          <label className="block text-base font-semibold text-gray-800">
+            İşlem türü
+            <select className={inputCls} value={typeF} onChange={(e) => setTypeF(e.target.value)}>
               <option value="hepsi">Hepsi</option>
               {TYPES.map((t) => (
                 <option key={t} value={t}>
-                  {t}
+                  {TYPE_LABELS[t] ?? t}
                 </option>
               ))}
             </select>
           </label>
-          <label className="text-sm">
+          <label className="block text-base font-semibold text-gray-800">
             Durum
-            <select
-              className="mt-1 w-full rounded border border-gray-300 p-2"
-              value={statusF}
-              onChange={(e) => setStatusF(e.target.value)}
-            >
+            <select className={inputCls} value={statusF} onChange={(e) => setStatusF(e.target.value)}>
               <option value="hepsi">Hepsi</option>
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {STATUS_LABELS[s] ?? s}
                 </option>
               ))}
             </select>
           </label>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button className="rounded bg-blue-600 px-4 py-2 text-white">Raporu getir</button>
-          <button
-            type="button"
-            className="rounded border border-gray-300 px-3 py-2 text-sm"
-            onClick={() => quick(0)}
-          >
-            Bugun
+          <button className="h-12 rounded-xl bg-green-700 px-6 text-lg font-bold text-white hover:bg-green-800">
+            Raporu getir
           </button>
-          <button
-            type="button"
-            className="rounded border border-gray-300 px-3 py-2 text-sm"
-            onClick={() => quick(7)}
-          >
-            Son 7 gun
+          <button type="button" className={quickCls} onClick={() => quick(0)}>
+            Bugün
           </button>
-          <button
-            type="button"
-            className="rounded border border-gray-300 px-3 py-2 text-sm"
-            onClick={() => quick(30)}
-          >
-            Son 30 gun
+          <button type="button" className={quickCls} onClick={() => quick(7)}>
+            Son 7 gün
+          </button>
+          <button type="button" className={quickCls} onClick={() => quick(30)}>
+            Son 30 gün
           </button>
         </div>
-        {error && <p className="text-sm text-red-600">Hata: {error}</p>}
+        {error && (
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-base text-red-700">
+            Hata: {error}
+          </p>
+        )}
       </form>
 
-      {loading && <p>Yukleniyor...</p>}
+      {loading && <p className="text-base text-gray-700">Yükleniyor...</p>}
 
       {!loading && (
         <>
-          <section className="space-y-3 rounded border border-gray-200 bg-white p-4">
-            <h2 className="font-semibold">Ozet</h2>
-            <p className="text-sm">
-              {start} - {end} arasinda toplam <b>{rows.length}</b> hareket.
+          <section className="space-y-3 rounded-2xl border border-green-100 bg-white p-5 shadow-sm">
+            <h2 className="text-xl font-bold">Özet</h2>
+            <p className="text-base">
+              {start} - {end} arasında toplam <b>{rows.length}</b> hareket.
             </p>
-            <div className="flex flex-wrap gap-2 text-sm">
+            <div className="flex flex-wrap gap-2 text-base">
               {STATUSES.map((s) => (
-                <span key={s} className={"rounded px-2 py-1 " + STATUS_STYLES[s]}>
-                  {s}: {summary.byStatus[s] ?? 0}
+                <span key={s} className={"rounded-full px-3 py-1 font-semibold " + (STATUS_STYLES[s] ?? "bg-gray-100")}>
+                  {STATUS_LABELS[s] ?? s}: {summary.byStatus[s] ?? 0}
                 </span>
               ))}
             </div>
-            <div className="flex flex-wrap gap-2 text-sm">
+            <div className="flex flex-wrap gap-2 text-base">
               {TYPES.map((t) => (
-                <span key={t} className="rounded bg-gray-100 px-2 py-1">
-                  {t}: {summary.byType[t] ?? 0}
+                <span key={t} className="rounded-full bg-blue-50 px-3 py-1 font-medium text-blue-800">
+                  {TYPE_LABELS[t] ?? t}: {summary.byType[t] ?? 0}
                 </span>
               ))}
             </div>
 
-            <h3 className="pt-2 text-sm font-semibold">Urun bazinda onaylanan miktarlar</h3>
+            <h3 className="pt-2 text-lg font-semibold">Ürün bazında onaylanan miktarlar</h3>
             {summary.productRows.length === 0 ? (
-              <p className="text-sm text-gray-600">Onaylanmis hareket yok.</p>
+              <p className="text-base text-gray-600">Onaylanmış hareket yok.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-gray-100 text-xs uppercase text-gray-600">
+                <table className="min-w-full text-left text-base">
+                  <thead className="bg-green-50 text-sm text-green-900">
                     <tr>
-                      <th className="p-2">Urun</th>
+                      <th className="p-2">Ürün</th>
                       <th className="p-2">Birim</th>
                       {TYPES.map((t) => (
                         <th key={t} className="p-2 text-right">
-                          {t}
+                          {TYPE_LABELS[t] ?? t}
                         </th>
                       ))}
                     </tr>
@@ -321,7 +301,7 @@ export default function RaporPage() {
                   <tbody>
                     {summary.productRows.map((r) => (
                       <tr key={r.id} className="border-t border-gray-100">
-                        <td className="p-2">{r.name}</td>
+                        <td className="p-2 font-medium">{r.name}</td>
                         <td className="p-2">{r.unit}</td>
                         {TYPES.map((t) => (
                           <td key={t} className="p-2 text-right">
@@ -337,25 +317,27 @@ export default function RaporPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="font-semibold">Hareketler ({rows.length})</h2>
+            <h2 className="text-xl font-bold">Hareketler ({rows.length})</h2>
             {rows.length === 0 ? (
-              <p className="text-gray-600">Bu tarih araliginda kayit yok.</p>
+              <p className="rounded-2xl bg-white p-6 text-center text-base text-gray-600 shadow-sm">
+                Bu tarih aralığında kayıt yok.
+              </p>
             ) : (
-              <div className="overflow-x-auto rounded border border-gray-200 bg-white">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-gray-100 text-xs uppercase text-gray-600">
+              <div className="overflow-x-auto rounded-2xl border border-green-100 bg-white shadow-sm">
+                <table className="min-w-full text-left text-base">
+                  <thead className="bg-green-50 text-sm text-green-900">
                     <tr>
-                      <th className="p-2">Tarih</th>
-                      <th className="p-2">Tur</th>
-                      <th className="p-2">Urun</th>
-                      <th className="p-2">Lot</th>
-                      <th className="p-2">Kaynak</th>
-                      <th className="p-2">Hedef</th>
-                      <th className="p-2 text-right">Miktar</th>
-                      <th className="p-2">Durum</th>
-                      <th className="p-2">Talep eden</th>
-                      <th className="p-2">Karar veren</th>
-                      <th className="p-2">Not</th>
+                      <th className="p-3">Tarih</th>
+                      <th className="p-3">Tür</th>
+                      <th className="p-3">Ürün</th>
+                      <th className="p-3">Lot</th>
+                      <th className="p-3">Kaynak</th>
+                      <th className="p-3">Hedef</th>
+                      <th className="p-3 text-right">Miktar</th>
+                      <th className="p-3">Durum</th>
+                      <th className="p-3">Talep eden</th>
+                      <th className="p-3">Karar veren</th>
+                      <th className="p-3">Not</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -363,30 +345,28 @@ export default function RaporPage() {
                       const prod = productMap.get(m.product_id);
                       return (
                         <tr key={m.id} className="border-t border-gray-100 align-top">
-                          <td className="whitespace-nowrap p-2">
-                            {new Date(m.requested_at).toLocaleString("tr-TR")}
-                          </td>
-                          <td className="p-2 uppercase">{m.movement_type}</td>
-                          <td className="p-2">{prod?.name ?? "?"}</td>
-                          <td className="p-2">{m.lot_id ? lotMap.get(m.lot_id)?.lot_no ?? "?" : "-"}</td>
-                          <td className="p-2">{locLabel(m.from_location_id)}</td>
-                          <td className="p-2">{locLabel(m.to_location_id)}</td>
-                          <td className="whitespace-nowrap p-2 text-right">
+                          <td className="whitespace-nowrap p-3">{fmtDateTime(m.requested_at)}</td>
+                          <td className="p-3">{TYPE_LABELS[m.movement_type] ?? m.movement_type}</td>
+                          <td className="p-3 font-medium">{prod?.name ?? "?"}</td>
+                          <td className="p-3">{m.lot_id ? lotMap.get(m.lot_id)?.lot_no ?? "?" : "-"}</td>
+                          <td className="p-3">{locLabel(m.from_location_id)}</td>
+                          <td className="p-3">{locLabel(m.to_location_id)}</td>
+                          <td className="whitespace-nowrap p-3 text-right font-semibold">
                             {Number(m.quantity)} {prod?.unit}
                           </td>
-                          <td className="p-2">
+                          <td className="p-3">
                             <span
                               className={
-                                "rounded px-2 py-0.5 text-xs " +
+                                "rounded-full px-3 py-1 text-sm font-semibold " +
                                 (STATUS_STYLES[m.status] ?? "bg-gray-100")
                               }
                             >
-                              {m.status}
+                              {STATUS_LABELS[m.status] ?? m.status}
                             </span>
                           </td>
-                          <td className="p-2">{personName(m.requested_by)}</td>
-                          <td className="p-2">{personName(m.decided_by)}</td>
-                          <td className="p-2">
+                          <td className="p-3">{personName(m.requested_by)}</td>
+                          <td className="p-3">{personName(m.decided_by)}</td>
+                          <td className="p-3">
                             {[m.note, m.decision_note].filter(Boolean).join(" | ") || "-"}
                           </td>
                         </tr>

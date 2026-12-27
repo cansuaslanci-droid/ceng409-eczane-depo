@@ -96,7 +96,7 @@ export default function GecmisPage() {
 
   function personName(id: string | null) {
     if (!id) return "-";
-    return profiles.find((x) => x.id === id)?.full_name ?? id.slice(0, 8);
+    return profiles.find((x) => x.id === id)?.full_name ?? "Diğer kullanıcı";
   }
 
   function count(key: string) {
