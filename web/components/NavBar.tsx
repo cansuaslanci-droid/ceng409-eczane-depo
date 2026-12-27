@@ -22,6 +22,7 @@ export default function NavBar() {
   const router = useRouter();
   const [role, setRole] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [pending, setPending] = useState(0);
 
   useEffect(() => {
     async function loadProfile() {
@@ -46,12 +47,33 @@ export default function NavBar() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Mesul müdür için: onay bekleyen talep sayısı (sayfa değişince ve 30 sn'de bir yenilenir)
+  useEffect(() => {
+    if (role !== "mesul_mudur") return;
+    let iptal = false;
+    async function loadPending() {
+      const { count } = await supabase
+        .from("stock_movements")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "beklemede");
+      if (!iptal) setPending(count ?? 0);
+    }
+    loadPending();
+    const timer = setInterval(loadPending, 30000);
+    return () => {
+      iptal = true;
+      clearInterval(timer);
+    };
+  }, [role, pathname]);
+
   async function signOut() {
     await supabase.auth.signOut();
     router.replace("/login");
   }
 
   if (pathname === "/login" || !role) return null;
+
+  const bekleyen = role === "mesul_mudur" ? pending : 0;
 
   const links = [
     { href: "/stok", label: "Stok" },
@@ -78,18 +100,27 @@ export default function NavBar() {
           </Link>
           {links.map((l) => {
             const aktif = pathname === l.href || pathname.startsWith(l.href + "/");
+            const rozet = l.href === "/onay" ? bekleyen : 0;
             return (
               <Link
                 key={l.href}
                 href={l.href}
                 className={
-                  "rounded-lg px-4 py-2 text-base font-medium transition-colors " +
+                  "flex items-center gap-2 rounded-lg px-4 py-2 text-base font-medium transition-colors " +
                   (aktif
                     ? "bg-green-700 text-white shadow-sm"
                     : "text-gray-700 hover:bg-green-50 hover:text-green-800")
                 }
               >
                 {l.label}
+                {rozet > 0 && (
+                  <span
+                    className="flex h-6 min-w-6 items-center justify-center rounded-full bg-red-600 px-1.5 text-sm font-bold leading-none text-white"
+                    title={rozet + " talep onayınızı bekliyor"}
+                  >
+                    {rozet > 99 ? "99+" : rozet}
+                  </span>
+                )}
               </Link>
             );
           })}
