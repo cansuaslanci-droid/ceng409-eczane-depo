@@ -231,3 +231,13 @@ Uygulamanın yaşlı kullanıcılar dahil herkes tarafından rahat kullanılabil
 | Y9 | Müdür: Rapor sayfası | Yeni görünümle açılır; tarih kutuları, hızlı düğmeler, durum ve tür etiketleri Türkçe (görsel kontrol) | Başarılı |
 
 Not: Onayla düğmesi ve karar notu boşken reddetme denemesi bu bölümde ayrıca denenmemiştir; ilgili iş mantığı değiştirilmemiştir.
+### 7.13 Stokta reçete rengi filtresi
+
+Stok sayfasına, ilaçları reçete rengine göre (beyaz, kırmızı, yeşil, mor, turuncu) süzmeyi sağlayan renkli düğmeler eklenmiştir. Bu, bir yetki kısıtlaması değil, yalnızca listeyi daraltan bir görünüm özelliğidir; kırmızı ve yeşil reçeteli ilaçlarla işlem yapma yetkisi önceki kurallara göre değişmemiştir. Test, yerelde (localhost:3000) operasyon hesabıyla yapılmıştır.
+
+| No | Test | Beklenen | Sonuç |
+|----|------|----------|-------|
+| R1 | Operasyon: Stok sayfasında "Kırmızı" düğmesine basılır | Yalnızca kırmızı reçeteli ilaçlar listelenir (7 ilaç); "7 ilaç gösteriliyor" yazısı düğmedeki sayıyla uyumludur | Başarılı |
+| R2 | Düğmelerdeki ilaç sayılarının toplamı | Beyaz 77 + Kırmızı 7 + Yeşil 5 + Mor 8 + Turuncu 8 = 105, "Tümü (105)" ile eşittir | Başarılı |
+
+Not: Filtrenin arama kutusu ve "Sadece kritik olanları göster" ile birlikte kullanımı bu bölümde ayrıca kayıt altına alınmamıştır.
