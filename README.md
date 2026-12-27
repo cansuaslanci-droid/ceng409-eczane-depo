@@ -61,7 +61,8 @@ Supabase projesinde **SQL Editor** üzerinden sırayla çalıştırılır:
 8. `008_otomatik_barkod.sql`
 9. '009_raf_kapasitesi.sql'
 10. '010_fefo.sql'
-10. '011_ornek_ilaclar.sql (isteğe bağlı: 100 örnek ilaç, farklı SKT, tür ve miktarlarla; yalnızca bir kez çalıştırılır)'
+10. '011_ornek_ilaclar.sql (isteğe bağlı: 100 örnek ilaç, farklı SKT, tür ve miktarlarla; yalnızca bir kez çalıştırılır)
+    '012_fefo_urun_adi.sql (FEFO reddetme mesajına ürün adı, lot, raf ve miktar bilgisi eklendi)
 
 Ek dosyalar:
 - `000_sifirla_YALNIZCA_TEST.sql`: Tabloları sıfırlar. Yalnızca test projesinde, gerekirse çalıştırılır. Supabase canlı projesinde çalıştırılmaz.

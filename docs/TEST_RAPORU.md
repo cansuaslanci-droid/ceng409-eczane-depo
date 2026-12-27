@@ -193,3 +193,10 @@ Uygulamanın gerçekçi bir envanterle denenebilmesi için 100 örnek ilaç (ILC
 | E5 | Kritik stok bandı | Eşiğin altındaki ilaçlar listelenir | Başarılı |
 | E6 | Rapor sayfasında son 30 gün | Yüzlerce hareket, ürün bazında özet | Başarılı |
 | E7 | Süresi geçmiş partiden çıkış denemesi | "SKT geçmiş ürün sevk veya transfer edilemez" | Başarılı |
+### 7.10 FEFO mesajına ürün adı eklendi (sql/012_fefo_urun_adi.sql)
+
+FEFO reddetme mesajı, kullanıcıyı yönlendirecek şekilde genişletildi: ürün adı ve kodu, önce kullanılması gereken lot, o lotun SKT'si, bulunduğu raflar (miktarlarıyla) ve toplam miktar gösterilir. Kuralın kendisi değişmemiştir (aynı ürünün daha yakın SKT'li partisi varsa çıkış reddedilir).
+
+| No | Senaryo | Beklenen | Sonuç |
+|----|---------|----------|-------|
+| F3 | Operasyon kullanıcısı Adalimumab 40 mg Kalem için daha uzak SKT'li partiden (Lot L088-1) çıkış ister | Mesajda ürün adı, kod, kullanılması gereken lot, SKT, raf ve toplam miktar yer alır | Başarılı: "FEFO kuralı: Adalimumab 40 mg Kalem (ILC-088) ürününün daha yakın SKT'li partisi var. Önce Lot L088-2 kullanılmalı (SKT 19.04.2027, raf: SOG-02 (100), toplam 100 adet)" |
