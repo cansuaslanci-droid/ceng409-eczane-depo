@@ -26,6 +26,14 @@ const RX_LABEL: Record<string, string> = {
   turuncu: "Turuncu reçete",
 };
 
+const RX_FILTERS = [
+  { key: "beyaz", label: "Beyaz" },
+  { key: "kirmizi", label: "Kırmızı" },
+  { key: "yesil", label: "Yeşil" },
+  { key: "mor", label: "Mor" },
+  { key: "turuncu", label: "Turuncu" },
+];
+
 function norm(s: string) {
   return s
     .toLocaleLowerCase("tr")
@@ -48,6 +56,7 @@ export default function StokPage() {
   const [criticalIds, setCriticalIds] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState("");
   const [onlyCritical, setOnlyCritical] = useState(false);
+  const [rxFilter, setRxFilter] = useState("hepsi");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -109,6 +118,7 @@ export default function StokPage() {
   const tokens = norm(search.trim()).split(/\s+/).filter(Boolean);
   const filtered = items.filter((it) => {
     if (onlyCritical && !it.critical) return false;
+    if (rxFilter !== "hepsi" && it.prod.prescription_type !== rxFilter) return false;
     if (tokens.length === 0) return true;
     const hay = norm(
       it.prod.name + " " + it.prod.code + " " + (it.prod.barcode ?? "") + " " + it.rows.map((r) => r.lotNo).join(" ")
@@ -116,6 +126,7 @@ export default function StokPage() {
     return tokens.every((t) => hay.includes(t));
   });
   const criticalCount = items.filter((it) => it.critical).length;
+  const rxCount = (key: string) => items.filter((it) => it.prod.prescription_type === key).length;
   const today = new Date().toISOString().slice(0, 10);
   const soon = new Date(new Date().getTime() + 30 * 86400000).toISOString().slice(0, 10);
 
@@ -131,8 +142,44 @@ export default function StokPage() {
         placeholder="İlaç adı, kod, barkod veya lot yazın..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        className="mb-4 h-14 w-full rounded-xl border-2 border-gray-300 bg-white px-4 text-lg text-gray-900 outline-none focus:border-green-600 focus:ring-4 focus:ring-green-100"
+        className="mb-3 h-14 w-full rounded-xl border-2 border-gray-300 bg-white px-4 text-lg text-gray-900 outline-none focus:border-green-600 focus:ring-4 focus:ring-green-100"
       />
+
+      <div className="mb-4">
+        <div className="mb-1 text-sm font-semibold text-gray-700">Reçete rengine göre göster:</div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            aria-pressed={rxFilter === "hepsi"}
+            onClick={() => setRxFilter("hepsi")}
+            className={
+              "rounded-xl border-2 px-4 py-2 text-base font-semibold transition-colors " +
+              (rxFilter === "hepsi"
+                ? "border-green-700 bg-green-700 text-white"
+                : "border-gray-300 bg-white text-gray-800 hover:border-green-500 hover:bg-green-50")
+            }
+          >
+            Tümü ({items.length})
+          </button>
+          {RX_FILTERS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              aria-pressed={rxFilter === f.key}
+              onClick={() => setRxFilter(rxFilter === f.key ? "hepsi" : f.key)}
+              className={
+                "rounded-xl border-2 px-4 py-2 text-base font-semibold transition-colors " +
+                (RX[f.key] ?? "bg-gray-100 text-gray-800") +
+                (rxFilter === f.key
+                  ? " border-green-700 ring-4 ring-green-200"
+                  : " border-transparent hover:border-gray-400")
+              }
+            >
+              {f.label} ({rxCount(f.key)})
+            </button>
+          ))}
+        </div>
+      </div>
 
       {error && (
         <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-base text-red-700">
