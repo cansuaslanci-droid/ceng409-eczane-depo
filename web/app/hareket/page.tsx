@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import SearchSelect from "@/components/SearchSelect";
 
 type Product = { id: string; code: string; name: string; unit: string; barcode: string | null };
-type Lot = { id: string; product_id: string; lot_no: string };
+type Lot = { id: string; product_id: string; lot_no: string; expiry_date: string };
 type Loc = { id: string; code: string; warehouse_id: string };
 type Warehouse = { id: string; name: string };
 type Balance = { lot_id: string; location_id: string; quantity: number };
@@ -19,6 +20,12 @@ const TYPE_LABELS: Record<string, string> = {
   imha: "Imha",
   iade: "Iade",
 };
+
+function fmtDate(d: string | undefined): string {
+  if (!d) return "?";
+  const [y, m, day] = d.split("-");
+  return day + "." + m + "." + y;
+}
 
 export default function HareketPage() {
   const router = useRouter();
@@ -54,7 +61,7 @@ export default function HareketPage() {
       const [pr, p, l, lo, w, b] = await Promise.all([
         supabase.from("profiles").select("role").eq("id", user.id).single(),
         supabase.from("products").select("id, code, name, unit, barcode").order("name"),
-        supabase.from("lots").select("id, product_id, lot_no"),
+        supabase.from("lots").select("id, product_id, lot_no, expiry_date"),
         supabase.from("locations").select("id, code, warehouse_id"),
         supabase.from("warehouses").select("id, name"),
         supabase.from("stock_balances").select("lot_id, location_id, quantity"),
@@ -79,6 +86,7 @@ export default function HareketPage() {
     return (loc: Loc) => (wh.get(loc.warehouse_id) ?? "?") + " / " + loc.code;
   }, [warehouses]);
 
+  // Stok kalemleri: ilac adina gore, ayni ilacta SKT'si en yakin olan ustte
   const stockOptions = useMemo(() => {
     const lotMap = new Map(lots.map((x) => [x.id, x]));
     const prodMap = new Map(products.map((x) => [x.id, x]));
@@ -92,26 +100,46 @@ export default function HareketPage() {
         return {
           key: b.lot_id + "|" + b.location_id,
           productId: lot?.product_id ?? "",
+          name: prod?.name ?? "?",
+          expiry: lot?.expiry_date ?? "",
+          search: (prod?.code ?? "") + " " + (prod?.barcode ?? ""),
           label:
-            (prod?.name ?? "?") + " | Lot " + (lot?.lot_no ?? "?") + " | " +
+            (prod?.name ?? "?") + " | Lot " + (lot?.lot_no ?? "?") +
+            " | SKT " + fmtDate(lot?.expiry_date) + " | " +
             (loc ? locLabel(loc) : "?") + " | Mevcut: " + Number(b.quantity),
         };
-      });
+      })
+      .sort((a, b) => a.name.localeCompare(b.name) || a.expiry.localeCompare(b.expiry));
   }, [balances, lots, products, locs, locLabel]);
 
   const lotOptions = useMemo(() => {
     const prodMap = new Map(products.map((x) => [x.id, x]));
-    return lots.map((l) => ({
-      id: l.id,
-      productId: l.product_id,
-      label: (prodMap.get(l.product_id)?.name ?? "?") + " | Lot " + l.lot_no,
-    }));
+    return lots
+      .map((l) => ({
+        id: l.id,
+        productId: l.product_id,
+        name: prodMap.get(l.product_id)?.name ?? "?",
+        expiry: l.expiry_date,
+        search: (prodMap.get(l.product_id)?.code ?? "") + " " + (prodMap.get(l.product_id)?.barcode ?? ""),
+        label:
+          (prodMap.get(l.product_id)?.name ?? "?") + " | Lot " + l.lot_no +
+          " | SKT " + fmtDate(l.expiry_date),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name) || a.expiry.localeCompare(b.expiry));
   }, [lots, products]);
 
   const code = barcode.trim();
   const matched = code ? products.find((p) => p.barcode === code) : undefined;
   const visibleOptions = matched ? stockOptions.filter((o) => o.productId === matched.id) : stockOptions;
   const visibleLots = matched ? lotOptions.filter((o) => o.productId === matched.id) : lotOptions;
+
+  const productSelectOptions = products.map((p) => ({
+    value: p.id,
+    label: p.name + " (" + p.code + ")",
+    search: p.barcode ?? "",
+  }));
+  const stockSelectOptions = visibleOptions.map((o) => ({ value: o.key, label: o.label, search: o.search }));
+  const lotSelectOptions = visibleLots.map((o) => ({ value: o.id, label: o.label, search: o.search }));
 
   const needsStockItem =
     type === "cikis" || type === "imha" || type === "iade" || type === "transfer" ||
@@ -134,8 +162,22 @@ export default function HareketPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
     setMessage(null);
+
+    if (type === "giris" && !productId) {
+      setMessage({ ok: false, text: "Lutfen bir urun secin" });
+      return;
+    }
+    if (type !== "giris" && needsLotPick && !lotId) {
+      setMessage({ ok: false, text: "Lutfen bir lot secin" });
+      return;
+    }
+    if (type !== "giris" && !needsLotPick && !balanceKey) {
+      setMessage({ ok: false, text: "Lutfen bir stok kalemi secin" });
+      return;
+    }
+
+    setBusy(true);
 
     const args: Record<string, unknown> = {
       p_request_id: crypto.randomUUID(),
@@ -230,17 +272,16 @@ export default function HareketPage() {
 
         {type === "giris" && (
           <>
-            <label className="block text-sm">
-              Urun
-              <select required value={productId} onChange={(e) => setProductId(e.target.value)} className={inputCls}>
-                <option value="">Seciniz</option>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.code})
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="block text-sm">
+              <span className="mb-1 block">Urun (adini, kodunu veya barkodunu yazarak arayin)</span>
+              <SearchSelect
+                options={productSelectOptions}
+                value={productId}
+                onChange={setProductId}
+                placeholder="Ilac adini yazin..."
+                emptyText="Eslesen urun yok"
+              />
+            </div>
             <label className="block text-sm">
               Lot no
               <input required value={lotNo} onChange={(e) => setLotNo(e.target.value)} className={inputCls} />
@@ -253,34 +294,32 @@ export default function HareketPage() {
         )}
 
         {needsStockItem && (
-          <label className="block text-sm">
-            Stok kalemi (lot ve raf)
-            <select required value={balanceKey} onChange={(e) => setBalanceKey(e.target.value)} className={inputCls}>
-              <option value="">Seciniz</option>
-              {visibleOptions.map((o) => (
-                <option key={o.key} value={o.key}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
+          <div className="block text-sm">
+            <span className="mb-1 block">Stok kalemi (ilac adi, lot veya raf yazarak arayin)</span>
+            <SearchSelect
+              options={stockSelectOptions}
+              value={balanceKey}
+              onChange={setBalanceKey}
+              placeholder="Ilac adini yazin..."
+              emptyText="Eslesen stok kalemi yok"
+            />
             {matched && visibleOptions.length === 0 && (
               <span className="mt-1 block text-xs text-red-600">Bu urunun stokta kalemi yok.</span>
             )}
-          </label>
+          </div>
         )}
 
         {needsLotPick && (
-          <label className="block text-sm">
-            Lot
-            <select required value={lotId} onChange={(e) => setLotId(e.target.value)} className={inputCls}>
-              <option value="">Seciniz</option>
-              {visibleLots.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="block text-sm">
+            <span className="mb-1 block">Lot (ilac adi veya lot yazarak arayin)</span>
+            <SearchSelect
+              options={lotSelectOptions}
+              value={lotId}
+              onChange={setLotId}
+              placeholder="Ilac adini yazin..."
+              emptyText="Eslesen lot yok"
+            />
+          </div>
         )}
 
         {needsToLoc && (
@@ -317,4 +356,3 @@ export default function HareketPage() {
     </main>
   );
 }
-
