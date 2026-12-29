@@ -66,6 +66,7 @@ Supabase projesinde **SQL Editor** üzerinden sırayla çalıştırılır:
 10. `010_fefo.sql`
 11. `011_ornek_ilaclar.sql` (isteğe bağlı: 100 örnek ilaç, farklı SKT, tür ve miktarlarla; yalnızca bir kez çalıştırılır)
 12. `012_fefo_urun_adi.sql` (FEFO reddetme mesajına ürün adı, lot, raf ve miktar bilgisi eklendi)
+13. `013_skt_imha_mesaji.sql` (SKT geçmiş mesajına "İmha başlatılmalıdır." yönlendirmesi eklendi)
 
 Ek dosyalar:
 - `000_sifirla_YALNIZCA_TEST.sql`: Tabloları sıfırlar. Yalnızca test projesinde, gerekirse çalıştırılır. Supabase canlı projesinde çalıştırılmaz.

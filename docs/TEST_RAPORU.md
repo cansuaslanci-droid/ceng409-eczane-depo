@@ -241,3 +241,8 @@ Stok sayfasına, ilaçları reçete rengine göre (beyaz, kırmızı, yeşil, mo
 | R2 | Düğmelerdeki ilaç sayılarının toplamı | Beyaz 77 + Kırmızı 7 + Yeşil 5 + Mor 8 + Turuncu 8 = 105, "Tümü (105)" ile eşittir | Başarılı |
 
 Not: Filtrenin arama kutusu ve "Sadece kritik olanları göster" ile birlikte kullanımı bu bölümde ayrıca kayıt altına alınmamıştır.
+### 7.14 SKT geçmiş mesajına imha yönlendirmesi eklendi (sql/013_skt_imha_mesaji.sql)
+
+| No | Senaryo | Beklenen | Gerçekleşen | Sonuç |
+|----|---------|----------|-------------|-------|
+| M1 | Operasyon hesabıyla SKT'si geçmiş lottan çıkış denendi | Talep reddedilmeli, mesajda imha yönlendirmesi olmalı | "SKT geçmiş ürün sevk veya transfer edilemez. İmha başlatılmalıdır." mesajı gösterildi | Başarılı |
